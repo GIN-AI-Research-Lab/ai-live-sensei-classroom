@@ -18,8 +18,7 @@
 (function () {
   'use strict';
 
-  const ENDPOINT = 'wss://generativelanguage.googleapis.com/ws/'
-    + 'google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent';
+  const ENDPOINT = (window.SENSEI_ENV && window.SENSEI_ENV.wsBase || 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent');
 
   const ACTOR_BRIEF =
     'Bạn là diễn viên lồng tiếng cho giáo trình tiếng Nhật. '
@@ -196,7 +195,7 @@
   class VoiceActorPool {
     constructor({ apiKey, model }) {
       this.apiKey = apiKey;
-      this.model = model || (window.SENSEI_MODELS && SENSEI_MODELS.actor) || 'models/gemini-3.8-live';
+      this.model = model || (window.SENSEI_MODELS && SENSEI_MODELS.actor) || 'models/gemini-4-live';
       this.actors = new Map();
     }
 

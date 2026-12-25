@@ -6,7 +6,7 @@
 
 class GeminiLiveClient {
   constructor(options = {}) {
-    this.model = options.model || "models/gemini-3.8-live";
+    this.model = options.model || "models/gemini-4-live";
     // Ngân sách suy luận (token). Đặt 0 để tắt thinking.
     this.thinkingBudget = options.thinkingBudget !== undefined ? options.thinkingBudget : 1024;
     this.voiceName = options.voiceName || "Charon";
@@ -105,7 +105,7 @@ class GeminiLiveClient {
    * -> InvalidStateError, onclose cu reset isSetupComplete cua phien dang song).
    */
   _moSocket() {
-    const endpoint = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent?key=${this.apiKey}`;
+    const endpoint = `${(window.SENSEI_ENV && window.SENSEI_ENV.wsBase || 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent')}?key=${this.apiKey}`;
     this.onLog("System", `Đang thiết lập WebSocket BidiGenerateContent tới Gemini Live (${this.model})...`);
 
     const ws = this.ws = new WebSocket(endpoint);
@@ -341,7 +341,7 @@ class GeminiLiveClient {
    */
   static supportsThinking(model) {
     const m = String(model || "");
-    return /gemini-3/.test(m) || /thinking/i.test(m);
+    return /gemini-[34]/.test(m) || /thinking/i.test(m);
   }
 
   sendSetup(ws = this.ws) {
@@ -371,7 +371,10 @@ class GeminiLiveClient {
           // vì giao diện đã bỏ phần hiển thị Interleaved Reasoning.
           // Chỉ gửi với model có hỗ trợ Thinking, model khác sẽ từ chối trường này.
           ...(GeminiLiveClient.supportsThinking(this.model) && this.thinkingBudget > 0
-            ? { thinkingConfig: { includeThoughts: false, thinkingBudget: this.thinkingBudget } }
+            // gemini-4-live tu choi thinkingBudget (ma 1007 "Use thinking level instead") -> doi ngan sach sang muc
+            ? { thinkingConfig: /gemini-4/.test(String(this.model))
+                ? { includeThoughts: false, thinkingLevel: this.thinkingBudget <= 1024 ? 'LOW' : this.thinkingBudget <= 8192 ? 'MEDIUM' : 'HIGH' }
+                : { includeThoughts: false, thinkingBudget: this.thinkingBudget } }
             : {})
         },
         outputAudioTranscription: {},

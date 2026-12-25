@@ -123,6 +123,9 @@ export class Trang {
       if (u && this.goc && !u.startsWith(this.goc) && u !== 'about:blank' && !u.startsWith('file:')) this.log.push({ loai: 'exception', text: 'trang bi dieu huong ra ngoai: ' + u });
     });
     await this.coManHinh(w, h);
+    // Windows co the dang bat "giam chuyen dong" -> Chrome headless bao reduce -> app tat hoat canh (meo thanh anh tinh), do khong dai dien.
+    // Mac dinh ep no-preference (nguoi dung binh thuong); dat SENSEI_GIAM_CD=1 de do dung kich ban giam chuyen dong.
+    await this.media(process.env.SENSEI_GIAM_CD === '1');
   }
   loi() { return this.log.filter((x) => x.loai === 'exception' || x.loai === 'error' || x.loai === 'log-error'); }
   async ev(expr) {
@@ -140,7 +143,7 @@ export class Trang {
   }
   async coManHinh(w, h, mobile = w < 768) {
     this.w = w; this.h = h;
-    await this.c.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
+    await this.c.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: this.dpr || +process.env.SENSEI_DPR || 1, mobile });   // SENSEI_DPR=2|3: do tren man dpi cao (dien thoai, 4K)
     await this.c.send('Emulation.setTouchEmulationEnabled', { enabled: mobile, maxTouchPoints: mobile ? 5 : 1 });
   }
   async media(giam) {

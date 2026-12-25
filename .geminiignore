@@ -1,0 +1,13 @@
+# Gemini CLI: khong cho doc / gui cac tep nay (bi mat, tep nang, du lieu khong can)
+.env
+env.js
+*.pem
+key.pem
+cert.pem
+.backup-before-redesign/
+Image/
+assets/sensei-meo/video/
+assets/sensei-meo/3d/
+assets/minh-hoa/
+node_modules/
+vendor/

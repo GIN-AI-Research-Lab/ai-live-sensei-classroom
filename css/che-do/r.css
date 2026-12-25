@@ -1,0 +1,86 @@
+/* Che do R — Bang den (Remotion thu). Moi kich thuoc chu theo cqh cua composition (Player tu co gian). */
+@import url('https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Patrick+Hand&display=swap');
+
+.cd-lop[data-che-do="r"] { background: #6b4a2e; }
+.cd-lop[data-che-do="r"] .rs-goc { position: absolute; inset: 0; }
+
+.cd-lop[data-che-do="r"] .rs-bang {
+  container-type: size;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.07), transparent 60%),
+    radial-gradient(ellipse at 80% 90%, rgba(0,0,0,.25), transparent 55%),
+    #2c4a3a;
+  border: 1.4cqh solid #7a5532;
+  box-shadow: inset 0 0 6cqh rgba(0,0,0,.45);
+  overflow: hidden;
+  font-family: 'Patrick Hand', 'Klee One', system-ui, sans-serif;
+}
+.cd-lop[data-che-do="r"] .rs-bui {
+  position: absolute; inset: 0; opacity: .5;
+  background: repeating-linear-gradient(100deg, rgba(255,255,255,.025) 0 2px, transparent 2px 9px);
+}
+
+.cd-lop[data-che-do="r"] .rs-chu {
+  position: absolute; white-space: pre-wrap; line-height: 1.15;
+  text-shadow: 0 0 .06em rgba(255,255,255,.35);
+  will-change: clip-path;
+}
+.cd-lop[data-che-do="r"] [lang="ja"] { font-family: 'Klee One', var(--font-jp, serif); font-weight: 600; }
+.cd-lop[data-che-do="r"] .rs-tu    { font-size: 22cqh; }
+.cd-lop[data-che-do="r"] .rs-doc   { font-size: 5.6cqh; }
+.cd-lop[data-che-do="r"] .rs-nghia { font-size: 7.2cqh; }
+.cd-lop[data-che-do="r"] .rs-hv    { font-size: 11cqh; letter-spacing: .06em; }
+.cd-lop[data-che-do="r"] .rs-phu   { font-size: 4.2cqh; }
+.cd-lop[data-che-do="r"] .rs-nhan  { font-size: 3.4cqh; text-transform: uppercase; letter-spacing: .12em; }
+.cd-lop[data-che-do="r"] .rs-cau   { font-size: 6.2cqh; }
+.cd-lop[data-che-do="r"] .rs-form  { font-size: 9cqh; }
+
+.cd-lop[data-che-do="r"] .rs-net { position: absolute; overflow: visible; }
+.cd-lop[data-che-do="r"] .rs-net path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.cd-lop[data-che-do="r"] .rs-net-mo { stroke: rgba(244,239,224,.12); stroke-width: 3; }
+.cd-lop[data-che-do="r"] .rs-net-ve { stroke: #f4efe0; stroke-width: 3.6; filter: drop-shadow(0 0 1px rgba(255,255,255,.5)); }
+
+.cd-lop[data-che-do="r"] .rs-gach { position: absolute; height: 2.4cqh; overflow: visible; }
+.cd-lop[data-che-do="r"] .rs-gach path { fill: none; stroke-width: 2.4; stroke-linecap: round; }
+
+.cd-lop[data-che-do="r"] .rs-anh {
+  position: absolute; background: #fbf7ec; padding: 1.2cqh 1.2cqh 3cqh; box-shadow: 0 1cqh 2.4cqh rgba(0,0,0,.4);
+}
+.cd-lop[data-che-do="r"] .rs-anh img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.cd-lop[data-che-do="r"] .rs-nc {
+  position: absolute; top: -1.4cqh; left: 50%; width: 3.4cqh; height: 3.4cqh; margin-left: -1.7cqh;
+  border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff8a8a, #c62828); box-shadow: 0 .4cqh .8cqh rgba(0,0,0,.4);
+}
+
+.cd-lop[data-che-do="r"] .rs-cau { position: absolute; display: flex; flex-wrap: wrap; gap: .1em .12em; line-height: 1.6; }
+.cd-lop[data-che-do="r"] .rs-tok { display: inline-block; }
+.cd-lop[data-che-do="r"] .rs-khoa { border-bottom: .5cqh solid rgba(246,215,122,.7); }
+.cd-lop[data-che-do="r"] .rs-cau rt { font-size: .42em; opacity: .85; }
+
+.cd-lop[data-che-do="r"] .rs-cuc-tay {
+  position: absolute; top: 4%; height: 92%; width: 8%;
+  background: linear-gradient(90deg, #d9c9a8, #b99d6f); border-radius: 1cqh;
+  box-shadow: 0 0 4cqh 2cqh rgba(244,239,224,.15);
+}
+
+/* o the bai tap that (dao dien dua #card-<id> vao) */
+.cd-lop[data-che-do="r"] .rs-o {
+  position: absolute; left: 6%; top: 26%; width: min(720px, 66%); max-height: 70%; overflow: auto; z-index: 2;
+}
+
+/* man doc hep (dien thoai): chu nho lai cho nghia dai khong tran */
+@container (max-aspect-ratio: 3/4) {
+  .cd-lop[data-che-do="r"] .rs-nghia { font-size: 4.6cqh; }
+  .cd-lop[data-che-do="r"] .rs-cau   { font-size: 4.4cqh; }
+  .cd-lop[data-che-do="r"] .rs-phu   { font-size: 3.2cqh; }
+  .cd-lop[data-che-do="r"] .rs-hv    { font-size: 7cqh; }
+  .cd-lop[data-che-do="r"] .rs-form  { font-size: 5.2cqh; }
+  .cd-lop[data-che-do="r"] .rs-tu    { font-size: 15cqh; }
+}
+
+/* cot dong chay: chu dai tu day dong duoi xuong */
+.cd-lop[data-che-do="r"] .rs-cot { position: absolute; display: flex; flex-direction: column; align-items: flex-start; }
+.cd-lop[data-che-do="r"] .rs-cot > .rs-chu,
+.cd-lop[data-che-do="r"] .rs-cot > .rs-cau,
+.cd-lop[data-che-do="r"] .rs-cot > .rs-gach { position: relative; max-width: 100%; }
+.cd-lop[data-che-do="r"] .rs-cot > .rs-gach { flex: none; margin-top: -1cqh; }

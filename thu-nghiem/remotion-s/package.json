@@ -1,0 +1,14 @@
+{
+  "name": "sensei-remotion-s",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/index.jsx --bundle --minify --format=iife --jsx=automatic --define:process.env.NODE_ENV=\\\"production\\\" --outfile=../../vendor/remotion-s/remotion-s.js"
+  },
+  "dependencies": {
+    "@remotion/player": "^4.0.549",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.549"
+  }
+}

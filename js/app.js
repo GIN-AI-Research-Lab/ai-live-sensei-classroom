@@ -245,6 +245,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   // chinh giong nhan vat, Gemini tuong hoc vien dang noi va tu dung xen vao
   // giang giua luc nhan vat con dang thoai.
   let dangPhatGiongNhanVat = false;
+  // Dang phat hoi thoai bang giong nhan vat (ca doan kaiwa-run / cau kaiwa truoc khi Sensei mo xe):
+  // tieng Sensei con bay toi luc nay la DUOI LUOT CU (gemini-4-live noi tiep sau toolResponse, sau ca
+  // turnComplete) -> bo, khong de lot vao khoang nghi giua cac cau thoai.
+  let imSensei = false;
 
   // San khau giang (motion design, js/motion.js). null khi chua nap, init loi hoac ?khongSanKhau:
   // moi loi goi SK()?.x() khi do la no-op, bai giang chay y nhu truoc.
@@ -477,6 +481,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Model vẫn suy luận nội bộ, nhưng KHÔNG hiển thị ra giao diện nữa.
     onReasoning: () => {},
     onAudioData: (base64PcmChunk) => {
+      if (imSensei) return;
       anChoTraLoi(); // tieng dau tien cua Sensei ve toi -> het "dang cho"
       phuNhan('am', base64PcmChunk);
       if (matChoNoi && !audioEngine.suppressed) apMatChoNoi();   // mat hen cho luot nay (cham bai / muc giang)
@@ -1651,8 +1656,11 @@ Khích lệ học viên tự bấm chọn trên màn hình.${common}`;
       // Hai giong khong bao gio chong len nhau.
       slideEngine.focusItem(beat.targetId, 'reading_focus', null, { khongMat: true });
       audioEngine.stopPlayback();
+      imSensei = true;   // duoi luot cu cua Sensei khong duoc de len cau thoai; mo lai ngay truoc khi gui lenh mo xe
       SK()?.khiDongThoai(beat.data, 0);
+      const moSensei = () => { imSensei = false; };
       playDialogueLine(beat.data)
+        .finally(moSensei)
         .then(() => {
           if (lectureState === 'PLAYING' && currentLectureStepIndex === stepIndex) SK()?.khiXongDong(beat.data.id);
           return new Promise(r => setTimeout(r, 300));
@@ -2067,6 +2075,13 @@ Khích lệ học viên tự bấm chọn trên màn hình.${common}`;
     // Sensei còn đang sinh lời hoặc loa còn gói âm thanh -> chưa xong nhịp này
     if (geminiClient.isTurnActive()) return;
     if (audioEngine.isPlaybackActive()) return;
+    // Su kien cuoi cung cua luot la TOOL (chua co tieng nao sau no): gemini-4-live gui turnComplete roi moi
+    // noi tiep sau toolResponse. Sang nhip luc nay = phan noi tiep chen vao nhip sau (vd de len giong thoai).
+    if (cur && phu && phu.ma === maNhip && phu.ccLuc && phu.ccLuc >= (phu.amLuc || 0) && !phu.hetChoTool
+        && Date.now() - phu.ccLuc < CHO_SAU_TOOL_MS) {
+      henPhu('noi-tiep-sau-tool', CHO_SAU_TOOL_MS - (Date.now() - phu.ccLuc) + 50, () => { if (phu) phu.hetChoTool = true; checkAutoLectureStepComplete(); });
+      return;
+    }
     // Loi tra loi cho lenh vua gui CHUA toi: turnComplete / interrupted vua roi la cua luot cu, hoac luot
     // rong (phuLuotRong tu nhac lai). Truoc day thieu dong nay: turnComplete cua luot cu toi sau lenh moi
     // -> "Sensei noi < 2.5 s" -> nhac "noi tiep phan con do" chen ngang dung luc loi giang muc that dang toi.
@@ -3202,6 +3217,8 @@ Mặt mèo tự đổi sang ${matCham} lúc bắt đầu nói — không cần g
 
   function setWaveformActive(active) {
     const bars = document.querySelectorAll('.wave-bar');
+    // .deck-wave.is-song: CSS an song am khi im (thay :has(.wave-bar.active) — :has() lam trinh duyet tinh lai style nhieu hon can)
+    document.querySelectorAll('.deck-wave').forEach(w => w.classList.toggle('is-song', !!active));
     bars.forEach(b => {
       if (active) {
         b.classList.add('active');
@@ -3523,7 +3540,7 @@ Mặt mèo tự đổi sang ${matCham} lúc bắt đầu nói — không cần g
     const timer = setTimeout(() => ctrl.abort(), 30000);
     try {
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/${model}:generateContent?key=${apiKey}`,
+        `${(window.SENSEI_ENV && window.SENSEI_ENV.restBase || 'https://generativelanguage.googleapis.com')}/v1beta/${model}:generateContent?key=${apiKey}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -3852,6 +3869,8 @@ Mặt mèo tự đổi sang ${matCham} lúc bắt đầu nói — không cần g
   async function playWholeDialogue(dialogue, stepIndex) {
     // Sensei phai im han truoc khi dan nhan vat vao thoai, khong de hai ben chong nhau
     audioEngine.stopPlayback();
+    imSensei = true;
+    try {
     await new Promise(r => setTimeout(r, 250));
 
     for (let i = 0; i < dialogue.length; i++) {
@@ -3868,6 +3887,7 @@ Mặt mèo tự đổi sang ${matCham} lúc bắt đầu nói — không cần g
       await new Promise(r => setTimeout(r, 320));
     }
     return true;
+    } finally { imSensei = false; }
   }
 
   /* ----------------------------------------------------------------------
@@ -4282,7 +4302,7 @@ Nói ngắn thôi, dưới 45 giây. Đừng đọc lại phần nghĩa tiếng 
         const timer = setTimeout(() => ctrl.abort(), 30000);
         try {
           const res = await fetch(
-            'https://generativelanguage.googleapis.com/v1beta/' + model + ':generateContent?key=' + key,
+            (window.SENSEI_ENV && window.SENSEI_ENV.restBase || 'https://generativelanguage.googleapis.com') + '/v1beta/' + model + ':generateContent?key=' + key,
             {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -4942,7 +4962,7 @@ Nói ngắn thôi, dưới 45 giây. Đừng đọc lại phần nghĩa tiếng 
     const timer = setTimeout(() => ctrl.abort(), 45000);
     try {
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/${model}:generateContent?key=${apiKey}`,
+        `${(window.SENSEI_ENV && window.SENSEI_ENV.restBase || 'https://generativelanguage.googleapis.com')}/v1beta/${model}:generateContent?key=${apiKey}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -5431,6 +5451,13 @@ Mã ngẫu nhiên để tránh trùng đề với lần trước: ${Math.random(
   };
 
   const pickerEl = document.getElementById('lessonPicker');
+  // body.picker-mo = man chon bai dang mo (styles.css: thong bao xuong day). Thay body:has(#lessonPicker:not(.hidden)) — :has() cap body
+  // bat trinh duyet tinh lai style ca trang moi lan do chu trong san khau. Observer chay microtask -> lop sang truoc khi ve.
+  if (pickerEl && window.MutationObserver) {
+    const dongBoPicker = () => document.body.classList.toggle('picker-mo', !pickerEl.classList.contains('hidden'));
+    dongBoPicker();
+    new MutationObserver(dongBoPicker).observe(pickerEl, { attributes: true, attributeFilter: ['class'] });
+  }
   const pickerBody = document.getElementById('pickerBody');
   const pickerBtn = document.getElementById('pickerBtn');
   const pickerCloseBtn = document.getElementById('pickerCloseBtn');

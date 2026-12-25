@@ -20,14 +20,14 @@
  */
 window.SENSEI_MODELS = {
   /** Thầy giáo — phiên Live hai chiều suốt buổi. Đã chạy thật trên key này. */
-  sensei: 'models/gemini-3.8-live',
+  sensei: 'models/gemini-4-live',
 
   /**
    * Lồng tiếng nhân vật — phiên Live khoá sẵn giọng, MỖI LÚC MỘT PHIÊN.
    * Không dùng model TTS vì TTS không thuộc nhóm Unlimited.
    */
   actor: 'models/gemini-3.1-flash-live-preview',
-  actorFallback: 'models/gemini-3.8-live',
+  actorFallback: 'models/gemini-4-live',
 
   /**
    * Soạn đề bài tập — sinh JSON qua REST generateContent.
