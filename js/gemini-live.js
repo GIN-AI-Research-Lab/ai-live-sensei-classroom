@@ -350,8 +350,9 @@ class GeminiLiveClient {
     // la phien bi dong NGAY, ma 1000, khong setupComplete, khong kem ly do.
     // Da do bang thuc nghiem tren production 13/11/2026: gemini-3.8-live +
     // thinkingConfig {thinkingBudget: 1024} -> dong cam; bo truong nay -> setupComplete.
-    // gemini-4-live thi NHAN thinkingLevel (khong nhan thinkingBudget) — xem sendSetup.
-    if (/gemini-4/.test(m)) return true;
+    // gemini-4-live thi NHAN thinkingLevel nhung hong MOI cong cu (do 25/12/2026, goi setup that cua app, doi khoa cheo):
+    // co thinkingLevel LOW -> 0/4 yeu cau ra toolCall, Sensei noi "de minh viet len bang" roi "loi he thong";
+    // bo truong nay -> 4/4 goi dung cong cu sau ~0,4 s. Nen khong gui cho bat ky model live nao.
     if (/live/i.test(m)) return false;
     return /gemini-3/.test(m) || /thinking/i.test(m);
   }
@@ -396,10 +397,7 @@ class GeminiLiveClient {
           // vì giao diện đã bỏ phần hiển thị Interleaved Reasoning.
           // Chỉ gửi với model có hỗ trợ Thinking, model khác sẽ từ chối trường này.
           ...(GeminiLiveClient.supportsThinking(this.model) && this.thinkingBudget > 0
-            // gemini-4-live tu choi thinkingBudget (ma 1007 "Use thinking level instead") -> doi ngan sach sang muc
-            ? { thinkingConfig: /gemini-4/.test(String(this.model))
-                ? { includeThoughts: false, thinkingLevel: this.thinkingBudget <= 1024 ? 'LOW' : this.thinkingBudget <= 8192 ? 'MEDIUM' : 'HIGH' }
-                : { includeThoughts: false, thinkingBudget: this.thinkingBudget } }
+            ? { thinkingConfig: { includeThoughts: false, thinkingBudget: this.thinkingBudget } }
             : {})
         },
         outputAudioTranscription: {},
