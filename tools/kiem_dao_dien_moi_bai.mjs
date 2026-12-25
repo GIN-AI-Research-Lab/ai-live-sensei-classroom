@@ -1,10 +1,10 @@
 // Quet bo cuc che do "AI dao dien" tren MOI bai: moi bai, moi loai nhip lay nhip nhieu chu nhat + nhip nhieu khoi nhat,
-// 8 bo cuc x 2 thu tu x 2 phong cach chu rong nhat; hoi thoai do moi dong.
+// bo cuc cua 4 phong cach (phu du 14 bo cuc) x 2 thu tu; hoi thoai do moi dong.
 //   node tools/kiem_dao_dien_moi_bai.mjs [desktop|phone] [phan/so phan] [N5/3,N1/15 — chi cac bai nay] [quiz — chi loai nhip nay]
 import { doKhoi, doThoai } from './che-do/khung/do-dao-dien.mjs';
 import { moChrome, moServer, Trang, donDep, sleep } from './che-do/khung/cdp-lib.mjs';
 const [co = 'desktop', phan = '1/1', chi, chiLoai] = process.argv.slice(2), [PH, SP] = phan.split('/').map(Number);
-const [W, H] = co === 'phone' ? [390, 844] : [1440, 900], KIEU = ['ap-phich', 'ban-ve'];
+const [W, H] = co === 'phone' ? [390, 844] : [1440, 900], KIEU = ['ap-phich', 'ban-ve', 'vuon-tra', 'dem'];
 let hong = 0, canh = 0, nho = 99;
 try {
   const goc = await moServer(), c = await moChrome({ w: W, h: H }), t = new Trang(c.cdp, goc);

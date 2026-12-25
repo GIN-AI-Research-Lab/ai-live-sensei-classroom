@@ -1,4 +1,4 @@
-// Che do "AI dao dien": moi nhip N5 bai 1 x 8 bo cuc x 6 phong cach — khoi khong tran khung, khong de nhau, khong de meo,
+// Che do "AI dao dien": moi nhip N5 bai 1 x 6 phong cach x 6 bo cuc cua phong cach do — khoi khong tran khung, khong de nhau, khong de meo,
 // chu khong tran o, chu khong qua nho. Kem loc ma la trong ban ghi loi noi va cong cu gia lap.
 //   node tools/kiem_dao_dien.test.mjs [desktop|phone] [phan/so phan] [thu muc anh]     vd: desktop 1/4 — bo cuc cua 1/4 so nhip (~1 phut); chay cac phan song song
 import fs from 'node:fs';
@@ -42,7 +42,7 @@ try {
     r.ra.forEach((x) => { const [loai] = x.split(/ (?=\S+\/)/), k = r.kind + ' ' + loai; (gom[k] = gom[k] || []).push(i + ':' + x); });
     if (ra && ( !gom['anh' + r.kind])) {
       if (!gom['anh' + r.kind]) Object.defineProperty(gom, 'anh' + r.kind, { value: 1 });
-      const bc = ['can_canh', 'hai_cot', 'vay_quanh', 'anh_lon', 'bac_thang', 'so_sanh'], ks = ['ap-phich', 'dem', 'tap-chi', 'truyen-tranh', 'vuon-tra', 'ban-ve'];
+      const bc = ['can_canh', 'hai_cot', 'vay_quanh', 'anh_lon', 'bac_thang', 'bia_sach'], ks = ['ap-phich', 'dem', 'tap-chi', 'truyen-tranh', 'vuon-tra', 'ban-ve'];
       for (let j = 0; j < 6; j++) {
         await t.ev(`(async()=>{const L=document.querySelector('.cd-lop[data-che-do="ai"]');L.dataset.kieu='${ks[j]}';L.dataset.nen='${['chinh', 'dao', 'diu'][(i + j) % 3]}';__cdAI.dung('${bc[j]}');await document.fonts.ready;__cdAI.dung('${bc[j]}')})()`);
         await sleep(900); await t.chup(`${ra}/${co}-${String(i).padStart(2, '0')}-${r.kind}-${j}.jpg`);
@@ -50,17 +50,17 @@ try {
     }
   }
   console.log(`${co} ${phan}: ${N} nhip, ${soCanh} canh, chu nho nhat ${nho} px`);
-  kt(soCanh > 96 * 0.8 * N / SP, 'du so canh', soCanh);
+  kt(soCanh > 72 * 0.8 * N / SP, 'du so canh', soCanh);
   for (const [k, ds] of Object.entries(gom)) kt(false, `${k} x${ds.length}`, ds.slice(0, 3).join(' ; '));
 
   // ---- cong cu gia lap
-  await t.ev(`(()=>{window.__kh=0;window.__ls=[];setInterval(()=>{const s=__cdAI.st;if(document.querySelector('.ai-ve'))window.__kh=1;if(!s||!s.hien[0])return;const x=[s.nh.i,s.bc,s.hien[0].id,document.querySelector('.cd-lop').dataset.nen].join('/');if(__ls[__ls.length-1]!==x){__ls.push(x);if(s.nh.i===1&&s.bc==='so_sanh')window.__s1={bc:s.bc,ids:s.hien.map(y=>y.id),nen:document.querySelector('.cd-lop').dataset.nen}}},40)})()`);
+  await t.ev(`(()=>{window.__kh=0;window.__ls=[];setInterval(()=>{const s=__cdAI.st;if(document.querySelector('.ai-ve'))window.__kh=1;if(!s||!s.hien[0])return;const x=[s.nh.i,s.bc,s.hien[0].id,document.querySelector('.cd-lop').dataset.nen].join('/');if(__ls[__ls.length-1]!==x){__ls.push(x);if(s.nh.i===1&&s.bc==='bia_sach')window.__s1={bc:s.bc,ids:s.hien.map(y=>y.id),nen:document.querySelector('.cd-lop').dataset.nen}}},40)})()`);
   await t.ev(`__lecture.startFrom(1).then(()=>1)`); await sleep(700);
-  const cc = await t.ev(`(()=>{const g=(n,a)=>SenseiMotion.khiCongCu(n,a);const r=g('dung_canh',{bo_cuc:'so_sanh',chinh:'nghia',khoi:['nghia','tu','khong_co'],nen:'dao',ghi_them:'thử 龍 lạ',bo_cuc_2:'can_canh',chinh_2:'ghi_chu',nen_2:'diu',kieu_nhan:'khoanh'});return r})()`);
+  const cc = await t.ev(`(()=>{const g=(n,a)=>SenseiMotion.khiCongCu(n,a);const r=g('dung_canh',{bo_cuc:'bia_sach',chinh:'nghia',khoi:['nghia','tu','khong_co'],nen:'dao',ghi_them:'thử 龍 lạ',bo_cuc_2:'can_canh',chinh_2:'ghi_chu',nen_2:'diu',kieu_nhan:'khoanh'});return r})()`);
   await t.cho(`!!window.__s1`, 20000).catch(() => 0);
   const s1 = (await t.ev(`window.__s1||null`)) || { ids: [] };
   kt(cc && cc.success, 'dung_canh tra thanh cong', JSON.stringify(cc));
-  kt(s1.bc === 'so_sanh' && s1.ids[0] === 'nghia' && s1.ids.includes('tu') && s1.nen === 'dao', 'AI dung canh', JSON.stringify(s1));
+  kt(s1.bc === 'bia_sach' && s1.ids[0] === 'nghia' && s1.ids.includes('tu') && s1.nen === 'dao', 'AI dung canh', JSON.stringify(s1));
   kt(!s1.ids.includes('khong_co') && !s1.ids.includes('ghi_them'), 'bo khoi la va ghi chu co chu Nhat ngoai bai', JSON.stringify(s1.ids));
   await t.cho(`__ls.includes('1/can_canh/ghi_chu/diu')||__ls.some(x=>x[0]==='2')`, 40000).catch(() => 0); await sleep(300);
   const s2 = await t.ev(`({ls:__ls,kh:__kh})`);

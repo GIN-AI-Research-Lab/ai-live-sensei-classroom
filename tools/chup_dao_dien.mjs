@@ -17,15 +17,15 @@ try {
     await t.ev(`__cdAI.giuNguyen(true),__lecture.startFrom(${i}).then(()=>1)`);
     await t.cho(`SenseiCheDo.hienTai()==='ai'&&__lecture.index()===${i}&&!!__cdAI.st`, 12000);
     await sleep(200);
-    const bc = await t.ev(`Object.keys(SenseiDaoDien.BO_CUC)`);
+    const chiBC = (process.env.BC || '').split(',').filter(Boolean), CAP = (await t.ev(`Object.keys(SenseiDaoDien.BO_CUC).map((b,j)=>{const k=SenseiDaoDien.KIEU.filter(x=>x.boCuc.includes(b)).map(x=>x.id);return ${process.env.HET ? 'k.map(x=>[b,x])' : '[[b,k[j%k.length]]]'}}).flat()`)).filter(([b]) => !chiBC.length || chiBC.includes(b)), bc = CAP.map((x) => x[0]);   // BC=chu_doc,... chi cac bo cuc nay; HET=1: moi phong cach co bo cuc do
     for (let j = 0; j < bc.length; j++) {
       // moi o: phong cach khac nhau, nhan khoi thu 1..n khac nhau, kieu nhan luan phien
-      await t.ev(`(()=>{const L=document.querySelector('.cd-lop[data-che-do="ai"]'),K=SenseiDaoDien.KIEU;L.dataset.kieu=K[${j}%K.length].id;L.dataset.nen=['chinh','diu','dao'][${j}%3];__cdAI.dung('${bc[j]}')})()`);
+      await t.ev(`(()=>{const L=document.querySelector('.cd-lop[data-che-do="ai"]'),K=0;L.dataset.kieu='${CAP[j][1]}';L.dataset.nen=['chinh','diu','dao'][${j}%3];__cdAI.dung('${bc[j]}')})()`);
       await t.ev(`document.fonts.ready.then(()=>1)`); await sleep(120);
       await t.ev(`(()=>{__cdAI.dung('${bc[j]}');const h=__cdAI.st.hien,N=['khoanh','to_mau','khoanh','gach_chan'];__cdAI.nhan(h[${j}%h.length].id,N[${j}%4])})()`);
       await sleep(750);
       const { data } = await t.c.send('Page.captureScreenshot', { format: 'jpeg', quality: 82 });
-      fs.writeFileSync(`${ra}/${co}-${cap}${so}-${n}-${j}${bc[j]}.jpg`, Buffer.from(data, 'base64'));
+      fs.writeFileSync(`${ra}/${co}-${cap}${so}-${n}-${String(j).padStart(2,'0')}${bc[j]}.jpg`, Buffer.from(data, 'base64'));
       if (!(await t.ev(`!!__cdAI.st&&__lecture.index()===${i}`))) break;
     }
   }

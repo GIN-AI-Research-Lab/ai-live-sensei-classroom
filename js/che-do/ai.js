@@ -75,8 +75,13 @@
   };
   const dem = (k, chinh, K) => (!laThe(k) ? [0, 0] : chinh ? (K.dt ? [16, 12] : [44, 28]) : K.dt ? [12, 8] : [22, 14]);
 
+  const boc = (n, tt) => n && { truc: 'y', con: [n], tt };      // tt: hinh trang tri nam sau cum nay (veTrangTri)
+  const khung = (n) => n && { truc: 'y', con: [n], tt: 'khung', dem: 1 };
   /** Cay bo cuc: chu + phien am di lien mot cum; nghia va anh dung ngoai the; the ngan va the dai chia luoi rieng */
   function dungCay(bc, ds, K) {
+    // ghi chu ngan lam khoi chinh thi khong du nang de ganh mot cot / bac dau: lay tu dang day lam truc, ghi chu van duoc nhan rieng
+    const truc = ds.find((k) => k.loai === 'tu' || k.loai === 'net');
+    if (truc && THE_DAI.includes(ds[0].loai) && ['hai_cot', 'hai_cot_dao', 'chia_doi', 'bac_thang', 'khung_tranh'].includes(bc)) ds = [truc, ...ds.filter((k) => k !== truc)];
     const dt = K.dt, c = ds[0], la = (k, tang) => ({ k, chinh: k === c, tang: (tang || 1) * (k === goc && k !== c ? (dt ? 1.55 : 1.7) : k === c && goc && c !== goc && THE_DAI.includes(c.loai) ? .8 : 1) });
     // tu / chu dang day luon phai noi bat, ke ca khi AI lay ghi chu hay anh lam khoi chinh
     const goc = ds.find((k) => k.loai === 'tu' || k.loai === 'net'), kem = goc && c.loai !== 'phu' && ds.find((k) => k.loai === 'phu');
@@ -102,7 +107,36 @@
       const phai = nCot([...moChu.map((k) => cum(k)), anh && la(anh), khoiThe(2, dai.length > 5 ? 2 : 1)], { trai: 1 }), h = [cum(c), phai];
       return nHang(dao ? h.reverse() : h, { ts: ((r) => (dao ? [1 - r, r] : [r, 1 - r]))(THE_DAI.includes(c.loai) && c.chu.length > 24 && dapAn ? .62 : .46) });
     };
+    ds.forEach((k) => k.el && k.el.classList.toggle('is-doc-dung', bc === 'chu_doc' && k === goc && DD.docDuoc([k])));
+    const hangMo = (x) => (dt ? doi(x) : nHang(x.map((k) => cum(k)), { om: 1 }));
     switch (bc) {
+      case 'bia_sach': if (!dt && anh && c !== anh) return nHang([nCot([boc(cum(c, 1.25), con.length > 1 ? 'gach' : ''), ...moChu.map((k) => cum(k)), khoiThe(2, 1)], { trai: 2 }), la(anh, 1.75)], { ts: [.62, .38] });
+        return nCot([boc(cum(c, dt ? 1.25 : 1.45), con.length && c.loai !== 'cau' ? 'gach' : ''), dt ? doi(mo) : nHang([...moChu, anh].filter(Boolean).map((k) => cum(k)), { om: 1 }), khoiThe(dt ? 2 : 4, dt ? 1 : 3)], { trai: 2 });
+      case 'dai_ngang': {
+        const canh = anh && c !== anh && keBen;
+        return nCot([boc(canh ? nHang([cum(c, 1.1), la(anh)], { om: 1 }) : cum(c, 1.15), 'dai'), hangMo(canh ? moChu : mo), khoiThe(dt ? 2 : 4, dt ? 1 : 3)]);
+      }
+      case 'vong_sang': {
+        const giua = boc(cum(c, 1.05), 'vong');
+        return dt || !nghiaNgan ? nCot([giua, hangMo(mo), khoiThe(dt ? 2 : 4, dt ? 1 : 3)]) : nCot([nHang([anh && la(anh), giua, ...moChu.map((k) => cum(k))], { om: 1 }), khoiThe(4, 3)]);
+      }
+      case 'chia_doi': {
+        const r = haiCot(false);
+        if (r.con && r.con.length > 1) r.tt = 'chia';
+        return r;
+      }
+      case 'khung_tranh': {
+        if (!mo.length) return dt ? nCot([khung(cum(c)), khoiThe(2, 1)]) : nHang([khung(cum(c)), khoiThe(2, dai.length > 5 ? 2 : 1)], { ts: [.46, .54] });
+        return nCot([dt ? nCot([khung(cum(c)), khung(doi(mo))]) : nHang([khung(cum(c)), khung(nCot([...moChu.map((k) => cum(k)), anh && la(anh)]))], { ts: [.56, .44] }), khoiThe(dt ? 2 : 4, dt ? 1 : 3)]);
+      }
+      case 'chu_doc': {
+        if (!goc || !DD.docDuoc([goc])) return haiCot(true);
+        const kh = ds.filter((k) => k !== goc && k.loai !== 'phu'), ph = ds.find((k) => k.loai === 'phu'), m2 = kh.filter((k) => !laThe(k)), a2 = m2.find((k) => k.loai === 'anh'), t2 = kh.filter(laThe);
+        const the2 = khoiThe(2, 1, t2.filter((k) => THE_NGAN.includes(k.loai)), t2.filter((k) => THE_DAI.includes(k.loai))), chu2 = [...m2.filter((k) => k !== a2).map((k) => la(k)), a2 && la(a2)], cot = nCot([la(goc, 1.1), ph && la(ph)], { sat: 1 });
+        // dien thoai: the ghi chu trai het be ngang o duoi, khong bi bop vao cot canh chu doc
+        if (dt) return nCot([m2.length ? nHang([nCot(chu2), cot], { om: 1, tt: 'ke' }) : cot, the2]);
+        return nHang([nCot([...chu2, the2], { trai: 1 }), cot], { om: 1, tt: 'ke' });
+      }
       case 'can_canh': return nCot([cum(c, 1.25), doi(mo), khoiThe(dt ? 2 : 4, dt ? 1 : 3)]);
       case 'trung_tam': {
         const tren = anh && (!dt || gon) ? nHang([la(anh), cum(c)], { om: 1 }) : nCot([anh && la(anh), cum(c)]);
@@ -117,6 +151,10 @@
         return dt ? nCot([la(a, 1.25), ...phai]) : nHang([la(a, 1.7), nCot(phai, { trai: 1 })], { ts: [.44, .56] });
       }
       case 'bac_thang': {
+        // may tinh thap: anh di chung bac voi khoi sau no, it bac thi chu moi to
+        const gop = !dt && anh && 1 + mo.length + the.length > 3 ? (the.length === 1 ? the[0] : !the.length && moChu.length > 1 ? moChu[moChu.length - 1] : null) : null;
+        if (gop) return nCot([cum(c, .85), ...moChu.filter((k) => k !== gop).map((k) => cum(k)), nHang([la(anh), cum(gop)], { om: 1 })], { bac: 1 });
+        if (mo.length + the.length < 2) return haiCot(false);   // hai khoi chua thanh bac
         const u = [cum(c, .75), ...mo.map((k) => cum(k)), ...the.map((k) => la(k))], tang = u.length > 5 ? u.slice(0, 4 - (the.length > 4 ? 1 : 0)) : u, conLai = u.slice(tang.length);
         if (conLai.length) tang.push(khoiThe(dt ? 2 : 4, dt ? 1 : 2, conLai.map((x) => x.k).filter((k) => ngan.includes(k)), conLai.map((x) => x.k).filter((k) => dai.includes(k))));
         return nCot(tang, { bac: 1 });
@@ -133,7 +171,7 @@
 
   /** Kich thuoc chu cua khoi o co f, be ngang toi da w. Nho lai: tim ti le s phai do nhieu lan */
   function doChu(k, f, w, nhanh) {
-    const key = (nhanh ? 'n' : '') + L.dataset.kieu + dotFont + '|' + f + '|' + Math.round(w), m = k.soDo || (k.soDo = new Map());
+    const key = (nhanh ? 'n' : '') + (k.el.classList.contains('is-doc-dung') ? 'd' : '') + L.dataset.kieu + dotFont + '|' + f + '|' + Math.round(w), m = k.soDo || (k.soDo = new Map());
     if (m.has(key)) return m.get(key);
     const t = k.el.firstElementChild;
     k.el.style.width = Math.ceil(w) + 120 + 'px';
@@ -173,8 +211,12 @@
 
   /** Do cay o ti le s trong be ngang w. Q: { K, s, khe, san (co chu nho nhat), tran: {loai: co} } */
   function doCay(n, w, Q) {
+    if (n.dem) {                                 // o khung: chua le quanh noi dung
+      const p = Q.K.dt ? 12 : 24, m = doCay(n.con[0], w - 2 * p, Q);
+      return (n.m = { w: m.w + 2 * p, h: m.h + 2 * p });
+    }
     if (n.k) {
-      const k = n.k, co = (Q.K.dt ? CO_DT : CO_MAY)[k.loai] || [40, 24], b = co[n.chinh ? 0 : 1] * n.tang * Q.s * (k.loai === 'cau' && n.chinh && k.chu.length <= 7 ? 1.35 : k.loai === 'cong-thuc' && !n.chinh && k.chu.length > 24 ? .72 : 1);
+      const k = n.k, co = (Q.K.dt ? CO_DT : CO_MAY)[k.loai] || [40, 24], doc = k.el.classList.contains('is-doc-dung'), b = Math.min(doc ? Q.cao * .84 / (k.chu.length * 1.12) : 999, co[n.chinh ? 0 : 1] * n.tang * Q.s) * (k.loai === 'cau' && n.chinh && k.chu.length <= 7 ? 1.35 : k.loai === 'cong-thuc' && !n.chinh && k.chu.length > 24 ? .72 : 1);
       if (k.loai === 'anh' || k.coNet) { const d = Math.floor(Math.min(b, w)); return (n.m = { w: d, h: d }); }
       const [px, py] = dem(k, n.chinh, Q.K), rong = n.rong = Math.max(40, Math.floor(w - 2 * px)), dai = n.chinh && k.chu.length > 40 && k.loai !== 'tu' ? kep(Math.sqrt(40 / k.chu.length), .55, 1) : 1;
       const bac = (x) => (x > 60 ? Math.round(x / 4) * 4 : x > 26 ? Math.round(x / 2) * 2 : Math.round(x));   // lam tron co chu: do lai it lan hon
@@ -202,7 +244,7 @@
       n.con.forEach((x) => doCay(x, n.bac ? w * (Q.K.dt ? .88 : .6) : w, Q));
       return (n.m = { w: n.bac ? w : Math.max(...n.con.map((x) => x.m.w)), h: n.con.reduce((a, x) => a + x.m.h, 0) + khe * (n.con.length - 1) });
     }
-    const kx = khe * (Q.K.dt ? 1.2 : 2), trong = w - kx * (n.con.length - 1);
+    const kx = khe * (Q.K.dt ? 1.2 : 2) * (n.tt === 'chia' ? 1.7 : 1), trong = w - kx * (n.con.length - 1);
     if (n.ts) n.con.forEach((x, i) => doCay(x, trong * n.ts[i], Q));
     else {                                       // om: anh va chu ve net giu kich thuoc rieng, chu chia phan con lai
       const laCung = (x) => x.k ? x.k.loai === 'anh' || x.k.coNet : x.sat && x.con[0].k && laO(x.con[0].k), cung = n.con.filter(laCung), mem = n.con.filter((x) => !laCung(x));
@@ -216,6 +258,16 @@
   }
   /** Dat cay vao vung (x, y, w, h) -> ra: [{ k, f, o, trai }] */
   function datCay(n, x, y, w, h, Q, ra, trai) {
+    const tt = ra.tt || (ra.tt = []);
+    if (n.dem) {
+      const m = n.con[0].m, rong = n.day2 ? w : Math.min(w, Math.max(n.m.w, w * .999));
+      tt.push({ loai: 'khung', x, y, w: rong, h });
+      return datCay(n.con[0], x, y + (h - m.h) / 2, rong, m.h, Q, ra, false);
+    }
+    if (n.tt && n.con.length === 1) {
+      const m = n.con[0].m, x0 = trai ? x : x + (w - m.w) / 2, y0 = y + (h - m.h) / 2;
+      tt.push({ loai: n.tt, x: x0, y: y0, w: m.w, h: m.h, khe: Q.khe });
+    }
     if (n.k) {
       const day = n.day && laThe(n.k), rw = day ? w : Math.min(w, n.m.w), rh = day ? h : n.m.h;
       ra.push({ k: n.k, f: n.f, rong: n.rong, trai, chinh: n.chinh, o: { x: trai ? x : x + (w - rw) / 2, y: y + (h - rh) / 2, w: rw, h: rh } });
@@ -233,25 +285,27 @@
       return;
     }
     if (n.truc === 'y') {
-      const t = trai || n.trai && !Q.K.dt;
+      const t = trai || n.trai === 2 || n.trai && !Q.K.dt;
+      if (n.tt === 'chia') tt.push({ loai: 'chia', doc: 0, vi: p + n.con[0].m.h + khe / 2 });
       n.con.forEach((e, i) => {
         if (n.bac) { const bw = e.m.w; datCay(e, x + i * (w - Math.max(...n.con.map((z) => z.m.w))) / Math.max(1, n.con.length - 1), p, bw, e.m.h, Q, ra, false); } else datCay(e, x, p, w, e.m.h, Q, ra, t);
         p += e.m.h + khe;
       });
       return;
     }
-    const kx = khe * (Q.K.dt ? 1.2 : 2);
-    let q = x + (w - n.m.w) / 2;
+    const kx = khe * (Q.K.dt ? 1.2 : 2) * (n.tt === 'chia' ? 1.7 : 1);
+    let q = trai ? x : x + (w - n.m.w) / 2;
+    if (n.tt) tt.push({ loai: n.tt, doc: 1, vi: q + (n.ts ? (w - kx * (n.con.length - 1)) * n.ts[0] : n.con[0].m.w) + kx / 2, y, h });
     n.con.forEach((e, i) => { const r = n.ts ? (w - kx * (n.con.length - 1)) * n.ts[i] : e.m.w; datCay(e, q, y, r, h, Q, ra, false); q += r + kx; });
   }
   /** Xep ds theo bo cuc bc: thu cac vung trong (ca san, tren dau meo, ben trai meo), lay vung cho chu to nhat. null: khong vua */
   function giai(bc, ds, K, san0) {
     const cay = dungCay(bc, ds, K), v = V(K), m = K.meo, vung = [];
     if (!m || !K.dt) vung.push([v, 1.04]);
-    if (m) { vung.push([{ ...v, h: Math.min(v.h, m.y - 8 - v.y) }, 1]); if (!K.dt) vung.push([{ ...v, w: Math.min(v.w, m.x - 12 - v.x) }, 1]); }
+    if (m) { vung.push([{ ...v, h: Math.min(v.h, m.y - 8 - v.y) }, 1]); if (!K.dt) vung.push([{ ...v, w: Math.min(v.w, m.x - 12 - v.x) }, bc === 'chu_doc' ? 1.5 /* can chieu cao */ : 1]); }
     const cham = (ra) => m && ra.some(({ o }) => o.x + o.w > m.x - 6 && o.y + o.h > m.y - 6);
     const thu = (o, s, khe, ky) => {
-      const Q = { K, s, nhanh: !ky, khe: khe || K.khe * 1.3, san: san0 || (K.dt ? 14 : 17), tran: {}, moi: {} };
+      const Q = { K, s, cao: o.h, nhanh: !ky, khe: khe || K.khe * 1.3, san: san0 || (K.dt ? 14 : 17), tran: {}, moi: {} };
       doCay(cay, o.w, Q);
       if (Object.keys(Q.moi).length || Q.toNhat > Q.fMoi * .82) { Q.fChinh = Q.fMoi; Q.tran = Q.moi; Q.moi = {}; Q.tranNgang = false; doCay(cay, o.w, Q); }
       if (Q.tranNgang || cay.m.h > o.h + .5 || cay.m.w > o.w + 1) return null;
@@ -261,7 +315,9 @@
     };
     let tot = null;
     vung.forEach(([o, uu]) => {
-      let a = K.dt ? .5 : .45, b = K.dt ? 1.75 : 1.7, ra = thu(o, a);
+      let a = K.dt ? .5 : .45, b = K.dt ? 1.75 : 1.7;
+      if (tot) { a = Math.max(a, tot.s * tot.uu / uu * 1.03); if (a >= b) return; }   // vung sau chi dang do khi cho chu to hon vung truoc
+      let ra = thu(o, a);
       if (!ra) return;
       const het = thu(o, b);
       if (het) { a = b; ra = het; } else for (let i = 0; i < 6; i++) { const s = (a + b) / 2, r = thu(o, s); if (r) { a = s; ra = r; } else b = s; }
@@ -368,6 +424,38 @@
     ds.forEach((n) => n.replaceWith(...n.data.split(/(\s+)/).filter(Boolean).map((c) => { if (!c.trim()) return document.createTextNode(c); const i = document.createElement('i'); i.className = 'ai-w'; i.textContent = c; return i; })));
   }
 
+  // ------------------------------------------------------------------ hinh trang tri theo bo cuc (nam sau moi khoi, khong che chu)
+  let tt = null;                                 // { el, chia: 'dai' }
+  function oTrangTri(o, K) {                     // o do duoc -> o ve (px)
+    const W = K.W, H = K.H;
+    if (o.loai === 'khung') return [o.x, o.y, o.w, o.h];
+    if (o.loai === 'dai') { const d = Math.min(K.dt ? 14 : 26, o.khe * .5); return [-W * .04, o.y - d, W * 1.08, o.h + 2 * d]; }
+    if (o.loai === 'vong') { const r = Math.min(Math.hypot(o.w, o.h) / 2 + (K.dt ? 12 : 26), Math.max(W, H) * .6); return [o.x + o.w / 2 - r, o.y + o.h / 2 - r, 2 * r, 2 * r]; }
+    if (o.loai === 'gach') return [o.x, o.y + o.h + o.khe / 2 - 3, Math.min(o.w, K.dt ? 90 : 170), 6];
+    if (o.loai === 'ke') return [o.vi - 1, o.y + o.h * .08, 2, o.h * .84];
+    return o.doc ? [-2, -2, o.vi + 2, H + 4] : [-2, -2, W + 4, o.vi + 2];
+  }
+  function veTrangTri(ds, K, ngay, cat) {
+    const kieu = ds.map((o) => o.loai + (o.doc || 0)).join(), dat = (e, o) => { const [x, y, w, h] = oTrangTri(o, K).map(Math.round); return { left: x, top: y, width: w, height: h }; };
+    if (tt && tt.kieu === kieu && !cat && tt.el.isConnected) {      // cung loai hinh: chay theo cho moi
+      [...tt.el.children].forEach((e, i) => { ngung(e); G.set(e, { clearProps: 'transform,opacity' }); if (ngay || C.giam) G.set(e, dat(e, ds[i])); else G.to(e, { ...dat(e, ds[i]), duration: .6, ease: 'power3.inOut' }); });
+      return;
+    }
+    if (tt) { const cu = tt.el; tt = null; if (ngay) { ngung([...cu.children]); cu.remove(); } else if (cat) G.delayedCall(cat, () => cu.remove()); else G.to(cu, { opacity: 0, duration: D(.3), onComplete: () => cu.remove() }); }
+    if (!ds.length) return;
+    const el = document.createElement('div');
+    el.className = 'ai-tt';
+    san.insertBefore(el, san.firstChild);
+    ds.forEach((o) => {
+      const e = mk('tt-' + o.loai + (o.doc ? ' is-doc' : ''), el, '', 'i');
+      G.set(e, dat(e, o));
+    });
+    tt = { el, kieu };
+    if (ngay || C.giam) return;
+    const v = { khung: { opacity: 0, scale: .92, duration: .45, ease: 'back.out(1.4)' }, dai: { scaleX: 0, transformOrigin: '0% 50%', duration: .6, ease: 'power3.out' }, vong: { scale: 0, duration: .8, ease: 'back.out(1.3)' }, gach: { scaleX: 0, transformOrigin: '0% 50%', duration: .5, ease: 'power3.out' }, ke: { scaleY: 0, transformOrigin: '50% 0%', duration: .7, ease: 'power2.out' }, chia: ds[0].doc ? { xPercent: -100, duration: .65, ease: 'power3.out' } : { yPercent: -100, duration: .65, ease: 'power3.out' } }[ds[0].loai];
+    G.from([...el.children], { ...v, delay: cat, stagger: .09, clearProps: 'transform,opacity' });
+  }
+
   // ------------------------------------------------------------------ chuyen canh
   // Man mau quet qua: noi dung doi luc man che kin (treCat giay). 'day', 'sau', 'xoay_san': khong che, canh cu di ra canh moi di vao.
   let treCat = 0, raCu = null, nenLan = 0, manCu = null, chuyenGan = [];
@@ -418,20 +506,64 @@
       tl.fromTo(e, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .42, ease: 'power1.inOut' }, 0).fromTo(v, { x: 0 }, { x: W, duration: .42, ease: 'power1.inOut' }, 0)
         .set(v, { x: 0 }, .5).to(e, { clipPath: 'inset(0% 0% 0% 100%)', duration: .45, ease: 'power1.inOut' }, .5).to(v, { x: W, duration: .45, ease: 'power1.inOut' }, .5); return .46;
     },
+    manh_vo(m, W, H, tl) {                       // 4 tam giac nhon tu 4 canh khep vao giua roi bung ra
+      const d = khoiMau(m, 4), q = ['0 0,100% 0,50% 58%', '100% 0,100% 100%,42% 50%', '0 100%,100% 100%,50% 42%', '0 0,0 100%,58% 50%'], mau = ['m', 'p', 'm', 'c'];
+      d.forEach((e, i) => Object.assign(e.style, { inset: '-2%', background: `var(--${mau[i]})`, clipPath: `polygon(${q[i]})` }));
+      const x = (k) => (i) => [0, W * k, 0, -W * k][i], y = (k) => (i) => [-H * k, 0, H * k, 0][i];
+      const [day] = khoiMau(m, 1); Object.assign(day.style, { inset: 0, background: 'var(--m)' }); m.insertBefore(day, m.firstChild);
+      tl.fromTo(d, { x: x(1.05), y: y(1.05) }, { x: 0, y: 0, duration: .42, stagger: .03, ease: 'power3.in' }, 0).fromTo(day, { opacity: 0 }, { opacity: 1, duration: .04 }, .48).set(day, { opacity: 0 }, .6)
+        .to(d, { x: x(1.05), y: y(1.05), rotation: (i) => [6, -6, 5, -5][i], duration: .45, stagger: .02, ease: 'power2.in' }, .6); return .55;
+    },
+    cua_truot(m, W, H, tl) {                     // hai canh cua giay khep lai roi keo ra
+      const d = khoiMau(m, 2, 'ai-cua');
+      d.forEach((e, i) => Object.assign(e.style, { top: 0, height: '100%', width: '50.3%', left: i ? '49.7%' : 0 }));
+      const ra = (i) => (i ? W * .52 : -W * .52);
+      tl.fromTo(d, { x: ra }, { x: 0, duration: .5, ease: 'power2.inOut' }, 0).to(d, { x: ra, duration: .55, ease: 'power2.inOut' }, .68); return .58;
+    },
+    khung_truot(m, W, H, tl) {                   // 4 khung manga lao vao tu 4 phia, ghep kin, roi tach ra
+      const d = khoiMau(m, 4, 'ai-khung-lao'), o = [[-1, -1, 62, 46], [60, -1, 42, 58], [-1, 44, 62, 58], [60, 56, 42, 46]];
+      d.forEach((e, i) => { const [l, t2, w, h] = o[i]; Object.assign(e.style, { left: l + '%', top: t2 + '%', width: w + '%', height: h + '%', backgroundColor: `var(--${i % 3 ? 'n' : 'm'})` }); });
+      const x = (i) => [-W * 1.1, 0, 0, W * 1.1][i], y = (i) => [0, -H * 1.1, H * 1.1, 0][i];
+      tl.fromTo(d, { x, y }, { x: 0, y: 0, duration: .3, stagger: .07, ease: 'power4.out' }, 0).to(d, { x: (i) => -x(i), y: (i) => -y(i), duration: .36, stagger: .04, ease: 'power3.in' }, .66); return .58;
+    },
+    bong_den(m, W, H, tl) {                      // den dem no sang phu kin roi mo dan
+      const [nen] = khoiMau(m, 1), n = W < 640 ? 9 : 14, d = khoiMau(m, n);
+      Object.assign(nen.style, { inset: 0, background: 'var(--n)' });
+      d.forEach((e, i) => { const r = Math.max(W, H) * (.1 + Math.random() * .16); Object.assign(e.style, { left: ((i * .618) % 1) * W - r + 'px', top: Math.random() * H - r + 'px', width: 2 * r + 'px', height: 2 * r + 'px', borderRadius: '50%', background: `radial-gradient(circle, color-mix(in srgb, var(--${i % 3 ? 'm' : 'c'}) 80%, transparent) 0 38%, transparent 70%)` }); });
+      tl.fromTo(nen, { opacity: 0 }, { opacity: 1, duration: .4, ease: 'power1.in' }, .12).fromTo(d, { scale: 0, opacity: .9 }, { scale: 1, duration: .6, stagger: .025, ease: 'power2.out' }, 0)
+        .to(nen, { opacity: 0, duration: .4 }, .72).to(d, { scale: 1.5, opacity: 0, y: -H * .08, duration: .55, stagger: .015, ease: 'power1.in' }, .68); return .6;
+    },
+    canh_hoa(m, W, H, tl) {                      // la, canh hoa bay cheo qua man suong
+      const [nen] = khoiMau(m, 1), n = W < 640 ? 14 : 24, d = khoiMau(m, n);
+      Object.assign(nen.style, { inset: 0, background: 'var(--n)' });
+      d.forEach((e, i) => { const r = Math.min(W, H) * (.05 + Math.random() * .09); Object.assign(e.style, { left: -r + 'px', top: H * (i / n) * 1.25 - H * .25 + 'px', width: r * 1.5 + 'px', height: r + 'px', borderRadius: i % 2 ? '0 100% 0 100%' : '100% 0 100% 0', background: `var(--${['m', 'p', 'm', 't'][i % 4]})` }); });
+      tl.fromTo(nen, { opacity: 0 }, { opacity: 1, duration: .4, ease: 'power1.inOut' }, .15).to(nen, { opacity: 0, duration: .5, ease: 'power1.inOut' }, .72)
+        .fromTo(d, { x: () => -W * .1 - Math.random() * W * .3, y: 0, rotation: () => Math.random() * 180 }, { x: () => W * 1.15 + Math.random() * W * .2, y: () => H * (.12 + Math.random() * .2), rotation: '+=300', duration: () => .95 + Math.random() * .3, ease: 'sine.inOut' }, 0); return .62;
+    },
+    dong_ho(m, W, H, tl) {                       // kim quet tron phu man, roi quet tiep de mo
+      const r = Math.hypot(W, H) / 2 + 4, [e, k] = khoiMau(m, 2), g = { a: 0, b: 0 };
+      Object.assign(e.style, { left: W / 2 - r + 'px', top: H / 2 - r + 'px', width: 2 * r + 'px', height: 2 * r + 'px', borderRadius: '50%' });
+      Object.assign(k.style, { left: W / 2 - 2 + 'px', top: H / 2 - r + 'px', width: '4px', height: r + 'px', background: 'var(--c)', transformOrigin: '50% 100%' });
+      const ve = () => { e.style.background = `conic-gradient(transparent ${g.b}deg, var(--m) ${g.b}deg ${g.a}deg, transparent ${g.a}deg)`; k.style.transform = `rotate(${g.a < 360 ? g.a : g.b}deg)`; };
+      ve();
+      tl.to(g, { a: 360, duration: .5, ease: 'power1.inOut', onUpdate: ve }, 0).to(g, { b: 360, duration: .5, ease: 'power1.inOut', onUpdate: ve }, .62); return .56;
+    },
   };
   // khong che man: canh cu di ra theo mot huong, canh moi vao bang hieu ung cua tung khoi
   const DAY = {
     day: () => ({ x: () => -L.clientWidth, duration: .5, ease: 'power3.in' }),
     day_len: () => ({ y: () => -L.clientHeight, duration: .5, ease: 'power3.in' }),
     sau: () => ({ scale: 1.9, opacity: 0, duration: .42, ease: 'power2.in' }),
+    no_tung: () => { const W = L.clientWidth, H = L.clientHeight, g = L.getBoundingClientRect(), tam = (e) => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2 - g.left - W / 2, y = r.top + r.height / 2 - g.top - H / 2, d = Math.hypot(x, y) || 1; return [x / d, d < 2 ? -1 : y / d]; };
+      return { x: (i, e) => tam(e)[0] * W * .9, y: (i, e) => tam(e)[1] * H, rotation: () => Math.random() * 50 - 25, duration: .45, ease: 'power2.in' }; },
     xoay_san: () => ({ rotationY: -75, x: () => -L.clientWidth * .5, opacity: 0, duration: .5, ease: 'power2.in', transformPerspective: 1200 }),
   };
-  const HOP = { 'ap-phich': ['quet_cheo', 'day', 'rem', 'day_len'], dem: ['vong_tron', 'sau', 'muc_loang', 'day'], 'tap-chi': ['lat_trang', 'day', 'rem', 'xoay_san'], 'truyen-tranh': ['toc_do', 'quet_cheo', 'o_vuong', 'sau'], 'vuon-tra': ['muc_loang', 'sau', 'vong_tron', 'day_len'], 'ban-ve': ['ke_net', 'o_vuong', 'xoay_san', 'day'] };
   /** Chay ham doi noi dung fn ben trong mot chuyen canh. chiMan: chi dung loai che man (canh co khoi giu lai) */
+  let epChuyen = '';                             // cong cu kiem: cho chay kieu bat ky du khac phong cach
   function voiChuyen(ten, fn, chiMan) {
     if (C.giam || !san || !san.children.length) return fn();
-    const hop = (HOP[L.dataset.kieu] || HOP['ap-phich']).filter((x) => !chiMan || MAN[x]), con = hop.filter((x) => !chuyenGan.includes(x));
-    if (!(chiMan ? MAN[ten] : MAN[ten] || DAY[ten])) ten = (con.length ? con : hop)[Math.floor(Math.random() * (con.length || hop.length))];
+    const hop = (DD.KIEU.find((k) => k.id === L.dataset.kieu) || DD.KIEU[0]).chuyen.filter((x) => !chiMan || MAN[x]), con = hop.filter((x) => !chuyenGan.includes(x));
+    if (epChuyen) { ten = epChuyen; epChuyen = ''; } else if (!hop.includes(ten)) ten = (con.length ? con : hop)[Math.floor(Math.random() * (con.length || hop.length))];
     chuyenGan = [ten, ...chuyenGan].slice(0, 2);
     if (MAN[ten]) {
       if (manCu) { manCu.tl.kill(); manCu.m.remove(); }
@@ -486,9 +618,12 @@
     const nhip = st;
     const cu = new Map(st.hien.map((k) => [k, { r: k.o, f: parseFloat(k.el.firstElementChild.style.fontSize) || 0 }]));
     ds.forEach((k) => { if (!cu.has(k)) { if (k.el) { ngung(k.el); k.el.remove(); } k.daVe = 0; k.soDo = null; dungKhoi(k); san.appendChild(k.el); } });
-    // khong du cho cho chu doc duoc: bot mot khoi roi xep lai
+    // Dang chuyen canh: canh cu dung nguyen bang ban sao toi luc man che kin (hoac bay ra), khoi that vao lai nhu moi.
+    // Doi chieu chu doc / ngang khong co man che: ban sao mo dan di
+    if (!o.ngay) ds.forEach((k) => { if (cu.has(k)) { k.banSao = k.el.cloneNode(true); k.banSao.classList.add('is-ban-sao'); } });
     // dang bay do thi so do sai: dua ve cho dung yen truoc khi do (FLIP ben duoi van bay tu o cu)
     ds.forEach((k) => { if (cu.has(k)) { const e = [k.el, ...k.el.querySelectorAll('.ai-kt, .ai-tok, .ai-phan, .ai-w')]; ngung(e); G.set(e, { clearProps: 'transform,opacity,clipPath' }); } });
+    const chieu0 = new Map(ds.map((k) => [k, k.el.classList.contains('is-doc-dung')]));
     let cho = giai(bc, ds, st.K);
     // khong du cho, hoac con cho nhung chu phai be qua co dep: bot mot khoi (Sensei noi toi thi khoi do len lai)
     while ((!cho || (ds.length > 2 && cho.s < .8)) && ds.length > 1) {
@@ -508,21 +643,23 @@
       if (k.coNet) { t.style.width = t.style.height = Math.floor(r.w) + 'px'; return; }
       t.style.fontSize = f + 'px'; t.style.maxWidth = Math.min(rong, Math.ceil(r.w) - 2 * px) + 'px';   // dung be ngang da do: rong hon 1 px cung co the xuong dong khac
     });
+    veTrangTri((cho && cho.tt) || [], st.K, o.ngay, treCat);
     st.hien.filter((k) => !ds.includes(k)).forEach((k) => { if (o.ngay) { ngung(k.el); k.el.remove(); } else bo(k.el); });
     const nv = st.nh.kind === 'kaiwa' && ds.find((k) => k.id === 'nguoi_noi');
     if (nv) ganMieng(nv.el.firstElementChild, st.nh.data);
     // chuyen dong sau khi do xong het (khong xen doc / ghi bo cuc)
-    const cat = treCat, T0 = performance.now();
+    const cat = treCat, T0 = performance.now(), catNgang = cat || o.ngay ? new Set() : bayCat(ds, cu);
     ds.forEach((k, i) => {
-      const x = cu.get(k);
+      const doi = chieu0.get(k) !== k.el.classList.contains('is-doc-dung') || catNgang.has(k), x = cat || doi ? null : cu.get(k);
+      if (k.banSao && !x) { san.appendChild(k.banSao); bo(k.banSao); }
+      k.banSao = null;
       if (o.ngay) { ngung([k.el, ...k.el.querySelectorAll('.ai-kt, .ai-tok, .ai-phan, .ai-w')]); G.set([k.el, ...k.el.querySelectorAll('.ai-kt, .ai-tok, .ai-phan, .ai-w')], { clearProps: 'transform,opacity,clipPath' }); k.vaoXong = 0; } else if (x) {
         const f = parseFloat(k.el.firstElementChild.style.fontSize) || 0, tl = x.f && f ? x.f / f : x.r.w / k.o.w;
         ngung(k.el);
         const tu = { x: x.r.x + x.r.w / 2 - k.o.x - k.o.w / 2, y: x.r.y + x.r.h / 2 - k.o.y - k.o.h / 2, scale: kep(tl, .3, 3), opacity: 1, rotation: 0, rotationY: 0, clipPath: 'none' };
-        // co man che: giu cho cu toi luc che kin roi nhay sang cho moi; khong thi bay sang
-        G.fromTo(k.el, tu, { x: 0, y: 0, scale: 1, duration: cat ? .01 : D(.65), delay: cat || D(i * .04), ease: 'power3.inOut', clearProps: 'transform' });
-        k.vaoXong = T0 + (cat || .7 + i * .04) * 1000;
-      } else if (C.giam) { G.from(k.el, { opacity: 0, duration: .12 }); k.vaoXong = T0 + 150; } else k.vaoXong = T0 + vao(k, o.hieuUng, cat + i * .11) * 1000;
+        G.fromTo(k.el, tu, { x: 0, y: 0, scale: 1, duration: D(.65), delay: D(i * .04), ease: 'power3.inOut', clearProps: 'transform' });
+        k.vaoXong = T0 + (.7 + i * .04) * 1000;
+      } else if (C.giam) { G.from(k.el, { opacity: 0, duration: .12 }); k.vaoXong = T0 + 150; } else k.vaoXong = T0 + vao(k, o.hieuUng, cat + i * .11 + (catNgang.has(k) ? .4 : 0)) * 1000;
       if (k.coNet && !k.daVe) { k.daVe = 1; if (o.ngay) veNet(k, 0); else nhip.api.hen(() => veNet(k), 1300); }
     });
     // meo chua tai xong luc xep canh: hien ra sau thi xep lai de khong che khoi nao
@@ -532,6 +669,21 @@
     st.hien = ds;
     st.doiLuc = performance.now();
     st.bc = bc;
+  }
+  /** Khoi bay sang cho moi ma cat ngang khoi khac: tra ve de no mo di roi hien o cho moi, chu khong de len nhau. Khoi dau danh sach duoc uu tien bay */
+  function bayCat(ds, cu) {
+    const bay = [], ra = new Set();
+    const o = ([a, b], t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, w: a.w + (b.w - a.w) * t, h: a.h + (b.h - a.h) * t });
+    ds.forEach((k) => {
+      const c = cu.get(k);
+      if (!c || !c.r || !k.o) return;
+      const d = [c.r, k.o], cham = bay.some((e) => [.2, .35, .5, .65, .8].some((t) => {
+        const a = o(d, t), b = o(e, t), w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+        return w > 0 && h > 0 && w * h > .08 * Math.min(a.w * a.h, b.w * b.h);
+      }));
+      if (cham) ra.add(k); else bay.push(d);
+    });
+    return ra;
   }
   function bo(el) {
     el.classList.add('is-roi');
@@ -563,6 +715,7 @@
     const el = k.el, t = el.firstElementChild, b = el.getBoundingClientRect(), gx = b.left + el.clientLeft, gy = b.top + el.clientTop;
     const ds = dongChu(t).map((d) => ({ x: d.x - gx, y: d.y - gy, w: d.r - d.x, h: d.b - d.y }));
     if (!ds.length) return kieu;
+    if (el.classList.contains('is-doc-dung')) { const a = ds.reduce((p, d) => ({ x: Math.min(p.x, d.x), y: Math.min(p.y, d.y), r: Math.max(p.r, d.x + d.w), b: Math.max(p.b, d.y + d.h) }), { x: 1e9, y: 1e9, r: 0, b: 0 }); ds.length = 0; ds.push({ x: a.x, y: a.y, w: a.r - a.x, h: a.b - a.y }); if (kieu === 'gach_chan') kieu = 'khoanh'; }
     const x0 = Math.min(...ds.map((d) => d.x)), y0 = Math.min(...ds.map((d) => d.y)), w = Math.max(...ds.map((d) => d.x + d.w)) - x0, h = Math.max(...ds.map((d) => d.y + d.h)) - y0;
     if (kieu === 'khoanh' && (ds.length > 2 || (ds.length > 1 && ['cau', 'y', 'ghi'].includes(k.loai)) || w > h * 6) && !(ds.length === 3 && k.loai === 'jp')) kieu = 'gach_chan';   // doan dai ma khoanh thi thanh vong det de len chu
     if (kieu === 'gach_chan' && ds.length > 1 && ['nghia', 'y', 'ghi', 'phu'].includes(k.loai)) kieu = 'to_mau';   // dong duoi co dau thanh: gach dong tren se cat vao dau
@@ -632,6 +785,7 @@
   const fontXong = () => { clearTimeout(henFont); henFont = setTimeout(() => { dotFont++; canLai(); }, 120); };
 
   // ------------------------------------------------------------------ cong cu cua AI
+  const hopBuoi = (b, ds) => DD.buoi().boCuc.includes(b) && DD.hopKhoi(b, ds);
   function aiDungCanh(a) {
     if (!st || st.tua || st.soCanh >= CANH_TOI_DA) return;
     const co = (id) => st.khoi.has(id), ds = (Array.isArray(a.khoi) ? a.khoi : []).map(String).filter(co);
@@ -643,9 +797,9 @@
     if (st.soCanh && now - st.canhLuc < GIAN_CANH) return;    // doi canh dap don: bo canh sau
     const ids = [...new Set([chinh, ...ds])];
     st.soCanh++; st.canhLuc = now; st.cuaAI = true;
-    st.hai = { bc: DD.BO_CUC[a.bo_cuc_2] ? a.bo_cuc_2 : '', chinh: co(a.chinh_2) ? a.chinh_2 : '', nen: DD.NEN.includes(a.nen_2) ? a.nen_2 : '', chuyen: DD.CHUYEN[a.chuyen_canh] ? a.chuyen_canh : '' };
+    st.hai = { bc: hopBuoi(a.bo_cuc_2, [...st.khoi.values()]) ? a.bo_cuc_2 : '', chinh: co(a.chinh_2) ? a.chinh_2 : '', nen: DD.NEN.includes(a.nen_2) ? a.nen_2 : '', chuyen: DD.CHUYEN[a.chuyen_canh] ? a.chuyen_canh : '' };
     st.kieuNhan = DD.NHAN.includes(a.kieu_nhan) ? a.kieu_nhan : '';
-    const bc = DD.BO_CUC[a.bo_cuc] ? a.bo_cuc : 'hai_cot';
+    const bc = hopBuoi(a.bo_cuc, [...st.khoi.values()]) ? a.bo_cuc : DD.goiY([...st.khoi.values()], 1)[0] || 'trung_tam';
     DD.ghiBoCuc(bc);
     dung(bc, ids.slice(0, 7), { hieuUng: a.hieu_ung, nen: DD.NEN.includes(a.nen) ? a.nen : /di/.test(a.nen) ? 'diu' : 'chinh' });
   }
@@ -653,8 +807,8 @@
   function tuDung(ngay) {
     if (!st || dongBang || st.cuaAI || st.tua || (st.dan && !st.vaoMuc)) return;
     const ds = [...st.khoi.values()];
-    const hop = { cau: ['can_canh', 'trung_tam'], 'cong-thuc': ['trung_tam', 'hai_cot', 'bac_thang'], y: ['trung_tam', 'can_canh'] }[ds[0].loai];
-    const bc = DD.goiY(DD.coAnh(ds), 8).find((b) => !hop || hop.includes(b)) || 'trung_tam';
+    const hop = { cau: ['can_canh', 'trung_tam', 'bia_sach', 'dai_ngang', 'vong_sang', 'chia_doi', 'hai_cot_dao', 'anh_lon'], 'cong-thuc': ['trung_tam', 'hai_cot', 'bac_thang', 'bia_sach', 'chia_doi', 'khung_tranh', 'dai_ngang', 'hai_cot_dao'], y: ['trung_tam', 'can_canh', 'bia_sach', 'dai_ngang', 'so_sanh'] }[ds[0].loai];
+    const bc = DD.goiY(ds, 8).find((b) => !hop || hop.includes(b)) || 'trung_tam';
     DD.ghiBoCuc(bc);
     dung(bc, ds.map((k) => k.id), { hieuUng: DD.HIEU_UNG[Math.floor(Math.random() * DD.HIEU_UNG.length)], nen: 'chinh', ngay });
   }
@@ -670,7 +824,7 @@
     if (id !== h.chinh && !(re && re.test(id))) return false;
     st.khoi.get(id).daLo = 1;
     const c = h.chinh && duocLo(h.chinh, 1) ? h.chinh : id, ds = [...new Set([c, ...nghiaTruoc(id), id, ...st.canh])];
-    const bc = (h.bc && h.bc !== st.bc && h.bc) || DD.goiY(DD.coAnh(st.hien), 8).find((b) => b !== st.bc && (st.nh.kind !== 'grammar-intro' || b !== 'vay_quanh')) || 'trung_tam';
+    const bc = (h.bc && h.bc !== st.bc && h.bc) || DD.goiY([...st.khoi.values()], 8).find((b) => b !== st.bc) || 'trung_tam';
     st.haiCanh = true;
     DD.ghiBoCuc(bc);
     const doi = () => dung(bc, ds, { hieuUng: DD.HIEU_UNG[Math.floor(Math.random() * DD.HIEU_UNG.length)], nen: h.nen || DD.NEN.filter((n) => n !== L.dataset.nen)[Math.floor(Math.random() * 2)] });
@@ -891,7 +1045,7 @@
   // ------------------------------------------------------------------ nhip
   function donSan(ngay) {
     if (!san) return;
-    goMieng(); thoai = null; dan = null;
+    goMieng(); thoai = null; dan = null; tt = null;
     [...san.children].forEach((e) => { if (ngay) { ngung(e); e.remove(); } else bo(e); });
     san.classList.remove('co-roi');
   }
@@ -952,7 +1106,7 @@
       if (cho > 60 || S.tua || dongBang || (S.dan && !S.vaoMuc) || S.hien.length < 3) { api.hen(doiGio, Math.max(1500, cho)); return; }
       S.tuDoi = (S.tuDoi || 0) + 1;
       const g = S.hien.find((k) => k.loai === 'tu' || k.loai === 'net' || k.loai === 'cong-thuc') || S.hien[0], ds2 = [g.id, ...S.canh.filter((id) => id !== g.id)];
-      const bc = DD.goiY(DD.coAnh(S.hien), 8).find((b) => b !== S.bc && b !== 'bac_thang' && (nh.kind !== 'grammar-intro' || b !== 'vay_quanh')) || 'trung_tam';
+      const bc = DD.goiY(S.hien, 8).find((b) => b !== S.bc && b !== 'bac_thang') || 'trung_tam';
       DD.ghiBoCuc(bc);
       dung(bc, ds2, { hieuUng: 'phong_to' });
       api.hen(() => { if (st === S) nhanManh(g.id); }, 900);
@@ -992,7 +1146,7 @@
         S.hien.forEach((k) => { if (k.coNet) veNet(k); });
       },
       oBaiTap() {
-        S.tua = true; S.vaoMuc = true; goDan(); datNen('chinh');
+        S.tua = true; S.vaoMuc = true; goDan(); datNen('chinh'); veTrangTri([], S.K, false, 0);
         S.hien.forEach((k) => bo(k.el));
         o = S.o = o || mk('ai-o', san);
         o.hidden = false;
@@ -1051,5 +1205,5 @@
     doiCo: canLai,
   });
   // Kiem thu (tools/kiem_dao_dien.test.mjs): dung thang mot bo cuc cho nhip dang chay
-  try { if (/[?&]moPhong\b/.test(location.search)) window.__cdAI = { MAN: Object.keys(MAN), DAY: Object.keys(DAY), chuyen: (ten, bc) => { voiChuyen(ten, () => dung(bc, st.canh, { hieuUng: 'nay', nen: 'dao' })); return !!manCu; }, tua: (s) => { if (manCu) manCu.tl.pause(s); }, giuNguyen: (v) => { dongBang = v; }, dung: (bc, ids) => { dotFont++; st.vaoMuc = true; goDan(true); st.khoi.forEach((k) => { k.daLo = 1; }); dung(bc, ids || [...st.khoi.keys()], { ngay: true }); }, nhan: (id, kieu) => { st.kieuNhan = kieu; const k = st.khoi.get(id); if (k) k.nhanLuc = 0; nhanManh(id); }, get dan() { return dan; }, chieu, vuaDan, thuXoa: () => { donSan(true); st = null; }, thuGiu: () => { const d = dan; nhCuoi = { ...nhCuoi }; donSan(true); st = null; batDan(d.loai, d.shots); dan.giu = true; }, thuKet: (info) => { donSan(true); st = null; batDan('ket', hinhKet(info)); }, get st() { return st; }, get thoai() { return thoai; }, meo: () => doKhung().meo }; } catch (e) { /* bo qua */ }
+  try { if (/[?&]moPhong\b/.test(location.search)) window.__cdAI = { MAN: Object.keys(MAN), DAY: Object.keys(DAY), chuyen: (ten, bc) => { epChuyen = ten; voiChuyen(ten, () => dung(bc, st.canh, { hieuUng: 'nay', nen: 'dao' })); return !!manCu; }, tua: (s) => { if (manCu) manCu.tl.pause(s); }, giuNguyen: (v) => { dongBang = v; }, dung: (bc, ids) => { dotFont++; st.vaoMuc = true; goDan(true); st.khoi.forEach((k) => { k.daLo = 1; }); dung(bc, ids || [...st.khoi.keys()], { ngay: true }); }, nhan: (id, kieu) => { st.kieuNhan = kieu; const k = st.khoi.get(id); if (k) k.nhanLuc = 0; nhanManh(id); }, get dan() { return dan; }, chieu, vuaDan, thuXoa: () => { donSan(true); st = null; }, thuGiu: () => { const d = dan; nhCuoi = { ...nhCuoi }; donSan(true); st = null; batDan(d.loai, d.shots); dan.giu = true; }, thuKet: (info) => { donSan(true); st = null; batDan('ket', hinhKet(info)); }, get st() { return st; }, get thoai() { return thoai; }, meo: () => doKhung().meo }; } catch (e) { /* bo qua */ }
 })();

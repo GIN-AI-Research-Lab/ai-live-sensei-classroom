@@ -20,24 +20,44 @@
     bac_thang: 'các khối xếp bậc thang từ trên xuống, hợp khi giảng từng bước',
     so_sanh: 'các khối thành cột ngang hàng, hợp khi đặt cạnh nhau để so',
     vay_quanh: 'khối chính giữa, các khối khác ở bốn góc',
+    bia_sach: 'khối chính thật to ép lề trái như bìa sách, phần còn lại thành hàng bên dưới',
+    dai_ngang: 'dải màu vắt ngang màn sau khối chính, các khối khác ở trên và dưới dải',
+    chia_doi: 'màn chia hai mảng màu: khối chính một bên, giải thích một bên',
+    vong_sang: 'vầng tròn sáng sau khối chính, các khối khác quanh nó',
+    khung_tranh: 'các ô khung như trang manga hoặc bản vẽ',
+    chu_doc: 'từ đang dạy viết dọc kiểu sách Nhật, giải thích bên cạnh',
   };
   const HIEU_UNG = ['truot', 'phong_to', 'lat', 'roi', 'viet_ra', 'mo_dan', 'nay', 'xoay'];
   // cach sang canh 2 (js/che-do/ai.js MAN); bien_hinh: khong che man, cac khoi bay sang cho moi
   const CHUYEN = {
     bien_hinh: 'các khối tự bay sang chỗ mới', quet_cheo: 'dải màu quét chéo, dứt khoát', vong_tron: 'vòng tròn loang ra', rem: 'rèm sập rồi mở',
     o_vuong: 'ô vuông ghép kín rồi tan', lat_trang: 'lật trang sách', toc_do: 'vạch tốc độ manga, gây bất ngờ', muc_loang: 'mực loang, dịu', ke_net: 'vạch sáng quét như máy vẽ',
+    manh_vo: 'các mảnh màu nhọn khép vào rồi bung ra', cua_truot: 'cửa giấy shoji khép lại rồi mở', khung_truot: 'các khung manga lao vào từ bốn phía',
+    bong_den: 'đèn đêm nở sáng rồi tắt dần', canh_hoa: 'lá và cánh hoa bay ngang qua', dong_ho: 'kim quét tròn như radar',
   };
   const NEN = ['chinh', 'dao', 'diu'];
   const NHAN = ['khoanh', 'gach_chan', 'to_mau', 'phong_to', 'rung', 'den_roi'];
 
-  // Phong cach ca buoi (mau, chu, dang the: css/che-do/ai.css [data-kieu])
+  // Phong cach ca buoi (mau, chu, dang the: css/che-do/ai.css [data-kieu]). boCuc, chuyen: chi nhung bo cuc / kieu chuyen canh hop phong cach do
   const KIEU = [
-    { id: 'ap-phich', ten: 'Áp phích', khi: 'mạnh, dứt khoát, chữ to như áp phích phim' },
-    { id: 'dem', ten: 'Đêm thành phố', khi: 'tối, ấm, như dạo phố đêm Tokyo' },
-    { id: 'tap-chi', ten: 'Tạp chí', khi: 'thanh lịch, thoáng, như trang tạp chí' },
-    { id: 'truyen-tranh', ten: 'Truyện tranh', khi: 'nghịch, nhanh, như khung manga' },
-    { id: 'vuon-tra', ten: 'Vườn trà', khi: 'dịu, chậm rãi, gần thiên nhiên' },
-    { id: 'ban-ve', ten: 'Bản vẽ', khi: 'gọn, chính xác, như bản vẽ kỹ thuật' },
+    { id: 'ap-phich', ten: 'Áp phích', khi: 'mạnh, dứt khoát, chữ to như áp phích phim',
+      boCuc: ['bia_sach', 'dai_ngang', 'chia_doi', 'trung_tam', 'can_canh', 'anh_lon'],
+      chuyen: ['quet_cheo', 'manh_vo', 'rem', 'day', 'no_tung', 'day_len'] },
+    { id: 'dem', ten: 'Đêm thành phố', khi: 'tối, ấm, như dạo phố đêm Tokyo',
+      boCuc: ['vong_sang', 'dai_ngang', 'vay_quanh', 'trung_tam', 'hai_cot', 'anh_lon'],
+      chuyen: ['bong_den', 'vong_tron', 'sau', 'muc_loang', 'day'] },
+    { id: 'tap-chi', ten: 'Tạp chí', khi: 'thanh lịch, thoáng, như trang tạp chí',
+      boCuc: ['chu_doc', 'bia_sach', 'chia_doi', 'hai_cot', 'so_sanh', 'anh_lon'],
+      chuyen: ['lat_trang', 'cua_truot', 'rem', 'xoay_san', 'day'] },
+    { id: 'truyen-tranh', ten: 'Truyện tranh', khi: 'nghịch, nhanh, như khung manga',
+      boCuc: ['khung_tranh', 'dai_ngang', 'bac_thang', 'hai_cot_dao', 'vay_quanh', 'anh_lon'],
+      chuyen: ['khung_truot', 'toc_do', 'no_tung', 'o_vuong', 'quet_cheo'] },
+    { id: 'vuon-tra', ten: 'Vườn trà', khi: 'dịu, chậm rãi, gần thiên nhiên',
+      boCuc: ['chu_doc', 'vong_sang', 'can_canh', 'trung_tam', 'hai_cot_dao', 'anh_lon'],
+      chuyen: ['canh_hoa', 'cua_truot', 'muc_loang', 'sau', 'vong_tron'] },
+    { id: 'ban-ve', ten: 'Bản vẽ', khi: 'gọn, chính xác, như bản vẽ kỹ thuật',
+      boCuc: ['khung_tranh', 'chia_doi', 'so_sanh', 'bac_thang', 'hai_cot', 'anh_lon'],
+      chuyen: ['ke_net', 'dong_ho', 'o_vuong', 'xoay_san', 'day'] },
   ];
 
   // MOT lenh dau muc cho ca kich ban hai canh, app canh gio theo loi. KHONG cho goi giua chung: do voi gemini-4-live,
@@ -78,10 +98,13 @@
     return kieu;
   }
   const vuaDung = [];
-  const ghiBoCuc = (b) => { vuaDung.unshift(b); vuaDung.length = Math.min(vuaDung.length, 2); };
-  /** n bo cuc nen dung cho muc nay: khac 2 canh truoc, bo anh_lon khi khong co anh */
-  function goiY(coAnh, n) {
-    const ds = Object.keys(BO_CUC).filter((b) => !vuaDung.includes(b) && (coAnh || b !== 'anh_lon'));
+  const ghiBoCuc = (b) => { vuaDung.unshift(b); vuaDung.length = Math.min(vuaDung.length, 3); };
+  /** Chu doc: chi tu 2-5 chu Nhat thuan (chu La-tinh, dau ngã nam ngang thi viet doc bi quay) */
+  const docDuoc = (ds) => ds.some((k) => k.loai === 'tu' && /^[\u3041-\u3096\u30a1-\u30fc\u4e00-\u9fff々]{2,5}$/.test(k.chu));
+  const hopKhoi = (b, ds) => (b !== 'anh_lon' || coAnh(ds)) && (b !== 'chu_doc' || docDuoc(ds)) && (b !== 'bac_thang' || ds.filter((k) => k.loai !== 'phu').length <= 5) && (b !== 'khung_tranh' || !/^(cong-thuc|y)$/.test((ds[0] || {}).loai)) && (!/^(vay_quanh|vong_sang)$/.test(b) || !ds.some((k) => k.loai === 'cong-thuc' && /^y_/.test((ds[1] || {}).id)));
+  /** n bo cuc nen dung cho cac khoi nay: hop phong cach buoi hoc, khac 3 canh truoc */
+  function goiY(khoi, n) {
+    const hop = buoi().boCuc.filter((b) => hopKhoi(b, khoi)), moi = hop.filter((b) => !vuaDung.includes(b)), ds = moi.length ? moi : hop;
     for (let i = ds.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ds[i], ds[j]] = [ds[j], ds[i]]; }
     return ds.slice(0, n);
   }
@@ -152,7 +175,8 @@
 ĐẠO DIỄN MÀN HÌNH: bạn tự dựng hình cho mục này. Phong cách cả buổi: "${k.ten}" (${k.khi}).
 Các khối có sẵn (id = nội dung):
 ${ds.map((x) => `- ${x.id} = ${x.chu.length > 90 ? x.chu.slice(0, 88) + '…' : x.chu}`).join('\n')}
-- Gọi dung_canh ĐÚNG MỘT LẦN ngay đầu lượt, trước khi nói, cho cả hai cảnh của mục này${moBai ? ' (màn mở bài đã có sẵn, không cần dựng)' : beat.isChapterStart ? ' (màn dẫn sang phần mới đã có sẵn, không cần dựng)' : ''}. Chọn hai bố cục hợp nội dung trong số: ${goiY(coAnh(ds), 4).join(', ')}.
+- Gọi dung_canh ĐÚNG MỘT LẦN ngay đầu lượt, trước khi nói, cho cả hai cảnh của mục này${moBai ? ' (màn mở bài đã có sẵn, không cần dựng)' : beat.isChapterStart ? ' (màn dẫn sang phần mới đã có sẵn, không cần dựng)' : ''}. Chọn hai bố cục hợp nội dung trong số: ${goiY(ds, 4).join(', ')}.
+- chuyen_canh chọn trong số: bien_hinh, ${k.chuyen.filter((x) => CHUYEN[x]).join(', ')}.
 - Đổi hiệu ứng, nền, kiểu nhấn mạnh cho hợp ý và khác các mục trước.
 - Sau lệnh đó giảng LIỀN MỘT MẠCH đủ mọi ý của mục, KHÔNG gọi thêm công cụ nào: màn hình tự hiện từng khối và chuyển cảnh theo lời bạn.
 - KHÔNG gọi write_on_board, write_kanji, draw_on_board: nét chữ và công thức màn hình tự vẽ.
@@ -163,7 +187,7 @@ ${ds.map((x) => `- ${x.id} = ${x.chu.length > 90 ? x.chu.slice(0, 88) + '…' : 
     BO_CUC, CHUYEN, HIEU_UNG, NEN, NHAN, KIEU, KHAI_BAO,
     bat, buoi, khoi,
     baiSau: () => '',   /* app.js gan: ten bai ke tiep cung cap (canh ket bai) */
-    loiDan, goiY, ghiBoCuc, coAnh,
+    loiDan, goiY, hopKhoi, docDuoc, ghiBoCuc, coAnh,
     doiBuoi: () => { kieu = null; },
     laCongCu: (ten) => ten === 'dung_canh',
   };

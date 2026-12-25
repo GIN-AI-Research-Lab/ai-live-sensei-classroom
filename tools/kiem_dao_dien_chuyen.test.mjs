@@ -20,9 +20,10 @@ try {
   for (const n of ds.split(',').map(Number)) {
     await vao(n);
     const ten = await t.ev(`[...__cdAI.MAN,...__cdAI.DAY]`), bc = await t.ev(`Object.keys(SenseiDaoDien.BO_CUC)`);
-    for (const [i, m] of ten.entries()) if (i % tg === pa - 1) for (const chen of i % 3 ? [''] : ['', 'nhan', 'xep']) {
+    for (const [i, m] of ten.entries()) if (i % tg === pa - 1) for (const chen of i % 4 ? [''] : ['', 'nhan', 'xep']) {
       const con = await t.ev(`!!__cdAI.st&&__lecture.index()===${n}`); if (!con) { boQua++; await vao(n); }
-      await t.ev(`__cdAI.dung('${bc[i % 8]}'),__cdAI.chuyen('${m}','${bc[(i + 3) % 8]}'),1`);
+      await t.ev(`__cdAI.dung('${bc[i % bc.length]}'),__cdAI.chuyen('${m}','${bc[(i + 5) % bc.length]}'),1`);
+      if (i % 5 === 2) await sleep(60);
       if (chen === 'nhan') { await sleep(200); await t.ev(`__cdAI.nhan(__cdAI.st.hien[0].id,'khoanh'),1`); }
       if (chen === 'xep') { await sleep(200); await t.ev(`window.dispatchEvent(new Event('resize')),document.fonts.dispatchEvent(new Event('loadingdone')),1`); }
       await sleep(1700); await t.cho(`!document.querySelector('.ai-man')`, 3000).catch(() => 0); await sleep(350);

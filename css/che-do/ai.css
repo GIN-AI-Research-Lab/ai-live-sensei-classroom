@@ -175,6 +175,35 @@ html:not(.lite) .cd-lop[data-che-do="ai"] .l-anh:not(.is-tron):not([class*="n-"]
 .cd-lop[data-che-do="ai"] .ai-o { position: absolute; display: flex; flex-direction: column; box-sizing: border-box; padding: 14px 18px; background: #fffdf9; color: #1f1d19; border: var(--v); border-radius: max(var(--bo), 10px); font-family: 'Be Vietnam Pro', Inter, system-ui, sans-serif; }
 .cd-lop[data-che-do="ai"] .ai-o[hidden] { display: none; }
 
+.cd-lop[data-che-do="ai"] .is-ban-sao, .cd-lop[data-che-do="ai"] .is-ban-sao * { animation: none !important; transition: none !important; }
+
+/* chu doc kieu sach Nhat */
+.cd-lop[data-che-do="ai"] .is-doc-dung .ai-chu { writing-mode: vertical-rl; text-orientation: upright; line-height: 1.46; }
+.cd-lop[data-che-do="ai"] .is-doc-dung .ai-kt { display: inline; }
+
+/* hinh trang tri theo bo cuc: nam sau moi khoi (JS veTrangTri dat cho) */
+.cd-lop[data-che-do="ai"] .ai-tt { position: absolute; inset: 0; pointer-events: none; }
+.cd-lop[data-che-do="ai"] .ai-tt i { position: absolute; display: block; box-sizing: border-box; background: color-mix(in srgb, var(--m) 20%, var(--n)); }
+.cd-lop[data-che-do="ai"] .ai-tt .tt-gach { background: var(--m); border-radius: 3px; }
+.cd-lop[data-che-do="ai"] .ai-tt .tt-ke { background: color-mix(in srgb, var(--p) 60%, transparent); }
+.cd-lop[data-che-do="ai"] .ai-tt .tt-vong { border-radius: 50%; }
+.cd-lop[data-che-do="ai"] .ai-tt .tt-chia { border-bottom: 5px solid var(--m); }
+.cd-lop[data-che-do="ai"] .ai-tt .tt-chia.is-doc { border-bottom: 0; border-right: 6px solid var(--m); }
+.cd-lop[data-che-do="ai"] .ai-tt .tt-khung { background: color-mix(in srgb, var(--m) 9%, var(--n)); border: 2px solid color-mix(in srgb, var(--c) 55%, transparent); border-radius: var(--bo); }
+.cd-lop[data-che-do="ai"][data-kieu="ap-phich"] .ai-tt .tt-dai, .cd-lop[data-che-do="ai"][data-kieu="truyen-tranh"] .ai-tt .tt-dai { rotate: -1.2deg; }
+.cd-lop[data-che-do="ai"][data-kieu="dem"] .ai-tt .tt-vong { background: radial-gradient(circle, color-mix(in srgb, var(--m) 40%, var(--n)) 0, color-mix(in srgb, var(--m) 17%, transparent) 62%, transparent 71%); }
+.cd-lop[data-che-do="ai"][data-kieu="dem"] .ai-tt .tt-dai { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--m) 24%, transparent) 18% 82%, transparent); border-block: 2px solid color-mix(in srgb, var(--m) 60%, transparent); }
+.cd-lop[data-che-do="ai"][data-kieu="truyen-tranh"] .ai-tt .tt-khung { background: #fff; border: 3px solid #111; box-shadow: 6px 6px 0 #111; }
+.cd-lop[data-che-do="ai"][data-kieu="truyen-tranh"] .ai-tt .tt-khung + .tt-khung { background: repeating-linear-gradient(115deg, #fff 0 26px, color-mix(in srgb, var(--m) 16%, #fff) 26px 52px); }
+.cd-lop[data-che-do="ai"][data-kieu="truyen-tranh"] .ai-tt .tt-dai { background: color-mix(in srgb, var(--m) 55%, #fff); border-block: 3px solid #111; }
+.cd-lop[data-che-do="ai"][data-kieu="ban-ve"] .ai-tt .tt-khung { background: color-mix(in srgb, var(--t) 55%, transparent); border: 1.5px dashed var(--c); outline: 1.5px solid color-mix(in srgb, var(--c) 40%, transparent); outline-offset: 5px; }
+.cd-lop[data-che-do="ai"][data-kieu="ban-ve"] .ai-tt .tt-chia { background: color-mix(in srgb, var(--t) 75%, transparent); border-color: var(--c); border-style: dashed; border-width: 0 0 2px; }
+.cd-lop[data-che-do="ai"][data-kieu="ban-ve"] .ai-tt .tt-chia.is-doc { border-width: 0 2px 0 0; }
+
+/* chuyen canh: canh cua giay, khung manga */
+.cd-lop[data-che-do="ai"] .ai-cua { box-sizing: border-box; border: 10px solid var(--p); background: linear-gradient(var(--p), var(--p)) 50% 0 / 4px 100% no-repeat, repeating-linear-gradient(transparent 0 calc(20% - 4px), var(--p) calc(20% - 4px) 20%), color-mix(in srgb, var(--n) 60%, #fff); }
+.cd-lop[data-che-do="ai"] .ai-khung-lao { box-sizing: border-box; border: 6px solid #111; background-image: radial-gradient(circle, rgba(0,0,0,.28) 1.8px, transparent 2.2px); background-size: 14px 14px; }
+
 @media (max-width: 640px) {
   .cd-lop[data-che-do="ai"][data-kieu="ban-ve"] .l-ghi, .cd-lop[data-che-do="ai"][data-kieu="ban-ve"] .l-y, .cd-lop[data-che-do="ai"][data-kieu="ban-ve"] .l-phu { font-family: 'Be Vietnam Pro', sans-serif; }
   .cd-lop[data-che-do="ai"] .ai-dau { left: 14px; right: 14px; top: 10px; font-size: 13px; }
