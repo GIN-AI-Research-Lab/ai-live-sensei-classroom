@@ -4350,6 +4350,9 @@
         // that cua handler chi biet luc thi hanh o moc tieng (loi thi canhBao o tren).
         return { success: true, choTieng: true };
       }
+      case 'dung_canh':
+        // Cua che do "AI dao dien": js/che-do/ai.js nhan qua cdBao('congCu')
+        return { success: true };
       default:
         if (w) ganCongCu(w, name, args, c);
         return null;

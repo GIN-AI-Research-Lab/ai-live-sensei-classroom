@@ -115,6 +115,7 @@
     { id: 'b', ten: 'Điện ảnh', nhom: 'moi', mau: ['#0b0907', '#dcb65e'] },
     { id: 'h', ten: 'Giấy cắt lớp', nhom: 'moi', mau: ['#f5dcc0', '#a24c30'] },
     { id: 's', ten: 'Bảng đen lớp học', nhom: 'moi', mau: ['#2f4a3c', '#f4efe0'] },
+    { id: 'ai', ten: 'AI đạo diễn (thử)', nhom: 'moi', mau: ['#f4ead6', '#d7261e'] },   // Gemini Live tu dung canh: js/dao-dien.js
     { id: 'r', ten: 'Bảng đen (Remotion thử)', nhom: 'moi', mau: ['#24382e', '#f6d77a'] },
   ];
   const CO_TINH = new Set(['h', 's']);   // che do co giao dien tinh (css/che-do/<k>-tinh.css) cho luc chua giang

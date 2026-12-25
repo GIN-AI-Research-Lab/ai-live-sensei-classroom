@@ -367,9 +367,20 @@ class GeminiLiveClient {
     if (this._dangRanh()) this.handover(); else this.goAwayPending = true;
   }
 
+  /** gemini-4-live doi khi lan ma dang <LMDX>...</LMDX> vao ban ghi loi noi: bo di, ke ca khi the bi cat qua nhieu goi */
+  _locMa(chu, het) {
+    if (!chu && !(het && this._maDo)) return chu;
+    const s = ((this._maDo || '') + (chu || '')).replace(/<([A-Za-z][\w-]*)[^<>]*>[\s\S]*?<\/\1>/g, '');
+    const i = s.search(/<[A-Za-z][\w-]*[^<>]*>|<\/?[A-Za-z][\w-]*[^<>]*$|<$/);
+    const giu = !het && i >= 0 && s.length - i < 80;   // the mo chua dong: giu cho goi sau; qua dai / het luot thi tra lai chu, chi bo the
+    this._maDo = giu ? s.slice(i) : '';
+    return giu ? s.slice(0, i) : s.replace(/<\/?[A-Za-z][\w-]*[^<>]*>/g, '');
+  }
+
   sendSetup(ws = this.ws) {
     if (this._boNguCanh) { this.resumeHandle = null; this._boNguCanh = false; }
     const P = window.SenseiTinhCach.nhac();
+    this.coDaoDien = !!(window.SenseiDaoDien && window.SenseiDaoDien.bat());
     // Nho lai setup nay co gui truong quan ly phien / handle khong — server tu
     // choi thi _thuLaiSetup biet phai bo cai nao
     const quanLyPhien = this.dungQuanLyPhien;
@@ -535,6 +546,8 @@ ${P.gioTay}`
         tools: [
           {
             functionDeclarations: [
+              // Che do san khau "AI dao dien" (js/dao-dien.js): chi khai bao khi dang chon che do do
+              ...(this.coDaoDien ? window.SenseiDaoDien.KHAI_BAO : []),
               {
                 name: "change_section",
                 description: "Chuyển đổi linh hoạt giữa 5 phân môn của bài học: Từ vựng (vocab), Chữ Hán (kanji), Ngữ pháp (grammar), Hội thoại (kaiwa), hoặc Bài tập trắc nghiệm (quiz).",
@@ -809,6 +822,7 @@ ${P.gioTay}`
     // Khi CHÍNH client vừa gửi prompt mới, Gemini cũng gửi interrupted=true cho lượt cũ.
     // Đó KHÔNG phải học viên ngắt lời, không được tạm dừng bài giảng.
     if (msg.serverContent?.interrupted) {
+      this._maDo = '';
       this.isModelTurnActive = false;
       this._mayDangNoi = false;
       this._coNoiDungMoi = false;   // noi dung ve truoc do la cua luot vua bi ngat
@@ -843,7 +857,7 @@ ${P.gioTay}`
 
     // 2b. Bản ghi lời nói. Với responseModalities=["AUDIO"], model KHÔNG trả text part,
     // nên đây là nguồn duy nhất để bám theo lời giảng (auto highlight / auto chuyển tab).
-    const outTx = msg.serverContent?.outputTranscription?.text;
+    const outTx = this._locMa(msg.serverContent?.outputTranscription?.text, !!msg.serverContent?.turnComplete);
     if (outTx) this.onTranscript(outTx);
 
     const inTx = msg.serverContent?.inputTranscription?.text;

@@ -959,6 +959,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // null = san khau khong lo tool nay, app xu ly nhu cu.
     const skr = !dangThiHanhTre && SK()?.dangGiang() ? SK().khiCongCu(name, args || {}) : null;
     if (skr) return skr;
+    if (window.SenseiDaoDien?.laCongCu(name)) return { success: false, error: 'chỉ dùng được khi đang giảng bài; cứ nói tiếp, đừng nhắc tới màn hình' };
     // Dang CHO hoc vien chon: chinh the bai tap cua luoi dang nam tren san khau (portal, motion-spec bo sung C).
     // Doi chuong / mo bai tap / doi slide cung bai / roi den se ve lai luoi (hoac doi chuong) -> the tren
     // san khau mat cho ve, id trung. Giu nguyen man hinh; doi bai khac thi de nhanh duoi tu choi nhu cu.
@@ -1428,16 +1429,20 @@ Câu dẫn chỉ để chuyển cảnh: KHÔNG giảng trước nội dung nào 
       duoi = loiChem(lesson);
       nhipChemCuoi = beat.index;
     }
-    return buildBeatPromptMuc(beat, lesson, lvl, dau) + duoi;
+    return buildBeatPromptMuc(beat, lesson, lvl, dau) + duoi + (aiDaoDien() ? SenseiDaoDien.loiDan(beat, lesson, !!tuy.moBai) : '');
   }
+
+  /** Che do "AI dao dien": Sensei tu dung canh (js/dao-dien.js) thay cho cac goi y bang. Phien dang mo phai co khai bao cong cu */
+  const aiDaoDien = () => !!(window.SenseiDaoDien && SenseiDaoDien.bat() && geminiClient.coDaoDien);
 
   /** Loi dan cho rieng muc cua nhip. dau: mo bai / cau noi chen ngay sau dong tieu de */
   function buildBeatPromptMuc(beat, lesson, lvl, dau) {
     const head = `[LỚP ${CAP_DO.ten(lvl)} — ${lesson.title}] [${beat.label}]` + (dau ? '\n' + dau.trimEnd() + '\n' : '');
+    const ai = aiDaoDien();
     const common =
       '\n\nDẶN SENSEI: Màn hình đã tự phóng to đúng mục này rồi nên KHÔNG cần gọi highlight_element. ' +
-      'Nhưng BẢNG thì vẫn là của thầy: cứ dùng write_on_board / write_kanji / draw_on_board ' +
-      'khi có thứ đáng cho học viên NHÌN chứ không chỉ nghe. ' +
+      (ai ? '' : 'Nhưng BẢNG thì vẫn là của thầy: cứ dùng write_on_board / write_kanji / draw_on_board ' +
+      'khi có thứ đáng cho học viên NHÌN chứ không chỉ nghe. ') +
       'Chỉ giảng DUY NHẤT mục này rồi dừng — hệ thống sẽ tự chuyển sang mục kế tiếp. ' +
       'Tuyệt đối không giảng lướt sang mục khác, không đọc lại danh sách.' +
       // Muc co "emotion": bao Sensei doc dung giong; mat meo app tu doi luc Sensei cat loi (henMatKhiNoi)
@@ -1447,7 +1452,7 @@ Câu dẫn chỉ để chuyển cảnh: KHÔNG giảng trước nội dung nào 
     // Goi y rieng cho tung dang nhip. Viet gi len bang phu thuoc vao dang bai
     // dang day, dan chung chung mot cau thi Sensei hoac khong ghi gi, hoac ghi
     // bua lam day bang.
-    const BANG = {
+    const BANG = ai ? { vocab: '', kanjiCua: () => '', congThuc: () => '', example: '', kaiwa: '', quiz: '' } : {
       vocab:
         '\n\nBẢNG: nếu mẹo nhớ của từ này gói được thành MỘT dòng ngắn thì gọi ' +
         'write_on_board(mẹo đó, "thuong"). Mẹo dài dòng thì thôi, nói miệng là đủ — ' +
@@ -1504,9 +1509,9 @@ ${k.meaningVi ? `Cách phát âm (so với tiếng Việt): ${k.meaningVi}\n` : 
 Hãy: (1) gọi tên chữ ${ch}${k.romaji ? ` và đọc to "${k.romaji}"` : ''} 2 lần thật rõ cho học viên nhại theo, so với âm tiếng Việt gần nhất;
 (2) kể mẹo nhớ mặt chữ; (3) cảnh báo chữ dễ nhầm và chỉ ra chỗ khác nhau;
 (4) đọc ${tu ? `${dsTu.length} từ ví dụ` : 'một từ ví dụ ngắn có chữ này'} và giải nghĩa.
-Đây là bảng chữ cái: KHÔNG nói âm Hán Việt, âm On/Kun hay chiết tự.${common}
+Đây là bảng chữ cái: KHÔNG nói âm Hán Việt, âm On/Kun hay chiết tự.${common}${ai ? '' : `
 
-BẢNG (BẮT BUỘC): gọi write_kanji("${ch}") NGAY TRƯỚC khi kể mẹo nhớ để học viên thấy thứ tự nét${ghep ? ' (chữ lớn trước, chữ nhỏ sau)' : ''}.`;
+BẢNG (BẮT BUỘC): gọi write_kanji("${ch}") NGAY TRƯỚC khi kể mẹo nhớ để học viên thấy thứ tự nét${ghep ? ' (chữ lớn trước, chữ nhỏ sau)' : ''}.`}`;
     }
 
     if (beat.kind === 'kanji') {
@@ -2036,6 +2041,9 @@ Khích lệ học viên tự bấm chọn trên màn hình.${common}`;
     if (p.am < min) return { du: false, lyDo: p.am < 0.3 ? (p.ccLuc ? 'chi-tool' : 'rong') : 'it-tieng' };
     const loi = p.loi || '';
     if (!loi.trim()) return { du: true, khongXet: true };
+    // gemini-4-live doi khi ngung gui ban ghi giua luot ma tieng van du (do: 20 s tieng / 10 chu; binh thuong > 8 chu/s):
+    // khong xet duoc, bat giang lai thi hoc vien nghe trung ca muc
+    if (p.am >= 10 && loi.trim().length / p.am < 2.5) return { du: true, khongXet: true };
     // hv: phan tieng Viet (bo chu Nhat — "Chữ し đọc là gì" -> "chữ đọc là gì", khop voi khoa da bo chu Nhat)
     const hj = jpChuan(loi), hv = vnChuan(loi.replace(/[ぁ-ヿ一-鿿々]+/g, ' ')), hl = laChuan(loi);
     const d = b.data || {};
@@ -2389,6 +2397,7 @@ Khích lệ học viên tự bấm chọn trên màn hình.${common}`;
     // Co san khau: dong dau ngay tren the da ghi "chuong · dem" — toast nua chi che dong do, noi lai lan hai
     if (!SK()) showToast(`Bắt đầu giảng từ: ${tenChuong(b.chapter)} — ${b.label}`);
     else donToast();   // "Đã tạm dừng tại…" con 4,2 s thi de len dong dau san khau
+    if (startIdx === 0) window.SenseiDaoDien?.doiBuoi();   // buoi moi: phong cach man hinh khac cac buoi gan day
     batDauMoi = true;   // san khau: nhip dau -> the muc bay tu luoi len san khau; nhip 0 -> Sensei mo bai
     nhipChemCuoi = -9;
     executeLectureStep(startIdx);
@@ -2483,6 +2492,8 @@ Khích lệ học viên tự bấm chọn trên màn hình.${common}`;
    * day khong phai mat ket noi bat ngo va khong bao "Mất kết nối" thua.
    * giuNguCanh=true: giu handle noi phien (lan vao lop sau nho hoi thoai cu).
    */
+  // Vao / ra che do "AI dao dien": cong cu dung canh chi khai bao duoc luc setup phien
+  window.SenseiCheDo?.khiDoi(() => { try { if (window.SenseiDaoDien && geminiClient.isConnected && geminiClient.coDaoDien !== SenseiDaoDien.bat()) geminiClient.lamMoiPhien(); } catch (e) { console.warn('[dao-dien]', e); } });
   window.SenseiTinhCach.khiDoi(() => { try { geminiClient.lamMoiPhien(); } catch (e) { console.warn('[tinh-cach]', e); } });
 
   function ngatPhienChuDong(giuNguCanh = false) {
