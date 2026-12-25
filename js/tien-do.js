@@ -39,10 +39,10 @@
   }
   const chuoi = (r) => JSON.stringify([r.luc, r.nhip, r.tong, r.xong, Object.entries(r.cau || {}).sort((x, y) => (x[0] < y[0] ? -1 : 1))]);
 
-  function sua(cap, so, doi) {
+  function sua(cap, so, doi, giuLuc) {
     const k = khoaBai(cap, so);
     const cu = gop(bai[k], docKho(khoCua(nguoi), {})[k]) || { luc: 0, nhip: 0, tong: 0, xong: 0, cau: {} };   // tab khac co the vua ghi
-    bai[k] = { ...cu, cau: { ...cu.cau }, luc: Date.now() };
+    bai[k] = { ...cu, cau: { ...cu.cau }, luc: (giuLuc && cu.luc) || Date.now() };
     doi(bai[k]);
     ghiKho(khoCua(nguoi), { ...docKho(khoCua(nguoi), {}), [k]: bai[k] });
     ban.add(k);
@@ -292,7 +292,17 @@
     },
     ghiNhip: (cap, so, nhip, tong) => sua(cap, so, (r) => { r.nhip = nhip; r.tong = tong; }),
     ghiXong: (cap, so) => { sua(cap, so, (r) => { r.nhip = 0; r.xong = r.xong || Date.now(); }); baoDoi(); },
-    ghiCau: (cap, so, id, dung) => sua(cap, so, (r) => { r.cau[id] = [dung ? 1 : 0, Date.now()]; }),
+    /** onTap = lam lai o hop "Ôn câu sai": khong tinh la vua mo bai do (giu nguyen bai "Học tiếp") */
+    ghiCau: (cap, so, id, dung, onTap) => sua(cap, so, (r) => { r.cau[id] = [dung ? 1 : 0, Date.now()]; }, onTap),
+    /** Cau trac nghiem lan gan nhat con sai, cu truoc: [{ cap, so, id }] */
+    cauSai: () => Object.entries(bai).flatMap(([k, r]) => Object.entries(r.cau || {}).filter(([, v]) => !v[0])
+      .map(([id, v]) => ({ cap: k.split('-')[0], so: Number(k.split('-')[1]), id, luc: v[1] }))).sort((a, b) => a.luc - b.luc),
+    /** Bai hoc xong gan nhat { cap, so } | null */
+    vuaXong() {
+      const e = Object.entries(bai).filter(([, r]) => r.xong).sort((a, b) => b[1].xong - a[1].xong)[0];
+      return e ? { cap: e[0].split('-')[0], so: Number(e[0].split('-')[1]) } : null;
+    },
+    daHoc: () => Object.keys(bai).length > 0,
     khach: () => coMayChu && !nguoi,
     moHop,
     _t: { gop, gui, get ban() { return ban.size; }, get nguoi() { return nguoi; } },

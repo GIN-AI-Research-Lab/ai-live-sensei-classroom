@@ -48,6 +48,13 @@
 .hoc-tiep-chu b { display: block; font-size: 15px; line-height: 1.4; color: var(--ink); }
 .hoc-tiep-chu span { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
 .hoc-tiep .ctl { min-height: 40px; }
+.hoc-tiep:has(+ .hoc-tiep) { margin-bottom: 12px; }
+.hoc-tiep-nut { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.ot-hop { width: min(560px, calc(100vw - 32px)); }
+.ot-ds { display: flex; flex-direction: column; gap: 8px; }
+.ot-kq:empty { display: none; }
+.ot-kq { display: flex; flex-direction: column; gap: 14px; }
 
 .lesson-stat.is-xong { color: var(--sage-deep); font-weight: 700; }
 .lesson-stat.is-do { color: var(--accent-deep); font-weight: 700; }
@@ -55,5 +62,5 @@
 .lesson-thanh > i { display: block; height: 100%; background: var(--accent); }
 @media (max-width: 720px) {
   .picker-tools > .picker-search { flex-basis: 0; }   /* o tim + tai khoan + dong tren cung mot dong */
-  .hoc-tiep .ctl { flex: 1 1 100%; justify-content: center; }
+  .hoc-tiep .ctl, .hoc-tiep-nut { flex: 1 1 100%; justify-content: center; }
 }

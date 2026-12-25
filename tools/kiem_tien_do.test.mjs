@@ -43,7 +43,7 @@ try {
   const [a, b] = await Promise.all([mo(1440, 900), mo(390, 844)]);
 
   // ---- khach hoc do
-  kt('khach moi: khong co dai hoc tiep, co nut Dang nhap', !(await chu(a, '.hoc-tiep')) && /Đăng nhập/.test(await chu(a, '#taiKhoanBtn')));
+  kt('khach moi: chi cho bat dau (bang chu cai / N5 bai 1), co nut Dang nhap', /bảng chữ cái[^]*N5 bài 1/.test(await chu(a, '.hoc-tiep')) && /Đăng nhập/.test(await chu(a, '#taiKhoanBtn')));
   await a.ev(`jumpToLesson('N5', 2)`);
   await a.cho(`__lecture.state().total > 0`);
   const nhip = await a.ev(`__lecture.beats().findIndex(x => x.chapter === 'kanji') + 1`);
@@ -75,6 +75,25 @@ try {
   // ---- dang ky, gop tien do khach
   await a.vao();
   kt('the bai: "đúng 1/10 câu"', /đúng 1\/10 câu/.test(await chu(a, '.lesson-card[data-level=N5][data-lesson="2"]')), await chu(a, '.lesson-card[data-level=N5][data-lesson="2"]'));
+  // ---- on cau sai
+  kt('dai "Ôn câu sai": dem 1 cau', /1 câu/.test(await chu(a, '[aria-label="Ôn câu sai"]')), await chu(a, '[aria-label="Ôn câu sai"]'));
+  await chup(a, '2b-dai-on-cau-sai');
+  const lucCu = JSON.parse((await kho(a)).sensei_tien_do)['N5-2'].luc;
+  const [idSai, kDung] = await a.ev(`(async () => { const c = SenseiTienDo.cauSai()[0]; await __slideEngine.loader.ensureLessonLoaded(c.cap, c.so); return [c.id, __slideEngine.loader.getExercises(c.cap, c.so).find((e) => e.id === c.id).correctIndex]; })()`);
+  await a.bam('[data-on-tap]');
+  await a.cho(`document.querySelectorAll('.ot-hop .qz-opt').length > 1`, 8000);
+  await a.bam(`[data-ot-chon="${(kDung + 1) % 2}"]`);
+  kt('on: chon sai -> bao chua dung + giai thich, van con trong danh sach', await a.ev(`/Chưa đúng/.test(document.querySelector('.ot-kq').textContent) && SenseiTienDo.cauSai().length === 1`), idSai);
+  await chup(a, '2c-on-chua-dung');
+  await a.bam('[data-ot="tiep"]');
+  await a.bam('[data-ot="lai"]');
+  await a.cho(`document.querySelectorAll('.ot-hop .qz-opt:not(:disabled)').length > 1`, 8000);
+  await a.bam(`[data-ot-chon="${kDung}"]`);
+  await a.bam('[data-ot="tiep"]');
+  kt('on: chon dung -> het cau sai', await a.ev(`/sửa hết/.test(document.querySelector('.ot-hop').textContent) && SenseiTienDo.cauSai().length === 0`), await chu(a, '.ot-hop'));
+  await a.bam('.ot-hop .tk-hang [data-ot="dong"]');
+  kt('on xong: dai bien mat, thu tu "Học tiếp" giu nguyen', await a.cho(`!document.querySelector('[data-on-tap]') && !document.querySelector('.ot-hop').open`, 3000) && JSON.parse((await kho(a)).sensei_tien_do)['N5-2'].luc === lucCu);
+
   await a.bam('#taiKhoanBtn');
   await a.bam('[data-tk="dang-ky"]');
   await chup(a, '3-tao-tai-khoan');
@@ -105,7 +124,7 @@ try {
   await b.ev(`SenseiTienDo.ghiXong('N5', 2); SenseiTienDo._t.gui()`);
   await b.cho(`SenseiTienDo._t.ban === 0`, 5000);
   await a.vao();
-  kt('may kia thay "Đã học xong", het dai hoc tiep', await a.cho(`/Đã học xong/.test(document.querySelector('.lesson-card[data-level=N5][data-lesson="2"]').textContent) && !document.querySelector('.hoc-tiep')`, 5000));
+  kt('may kia thay "Đã học xong", goi y bai ke tiep', await a.cho(`/Đã học xong/.test(document.querySelector('.lesson-card[data-level=N5][data-lesson="2"]').textContent) && document.querySelector('.hoc-tiep [data-hoc-tiep]').dataset.hocTiep === 'N5-3'`, 5000));
 
   // ---- Esc chi dong hop; dang xuat
   await a.bam('#taiKhoanBtn');

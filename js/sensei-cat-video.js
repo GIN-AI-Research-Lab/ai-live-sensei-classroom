@@ -232,17 +232,18 @@
     const cur = hienTai();
     return !S.chi && !S.noi && !S.cho && (!cur || ['nen', 'ranh', 'ngu', 'day'].includes(LOAI[cur.ten]));
   }
-  // Do ro: 0 = bi tam che / dien thoai dung nghi de len nut bam (nhip dung giai ma), .35 = dung nghi tren noi dung,
+  // Do ro: 0 = bi tam che / dien thoai dung nghi de len nut bam (nhip dung giai ma), .35 = dung nghi tren noi dung (dien thoai: an han, man hep nen mo van vuong chu),
   // 1 = binh thuong.
   // Xet ~7 lan/giay, mo / an thi giu them .6 s cho khoi nhap nhay.
   function capNhatDoRo(now) {
     if (now < S.xetLuc) return;
     S.xetLuc = now + .15;
-    const nghi = nghiNgoi();
+    // Dien thoai, ngoai san khau giang: ca luc noi / bieu cam cung nhuong cho chu (man hep, khong con cho nao khac de dung)
+    const nghi = nghiNgoi() || (kichThuoc().lun > 0 && !window.SenseiMotion?.dangGiang?.());
     const de = nghi ? deLenNoiDung() : 0;
     if (de) S.moDen = now + .6;
     if (de === 2 && kichThuoc().lun) S.nutDen = now + .6;
-    const ro = biChe() ? 0 : !nghi ? 1 : now < S.nutDen ? 0 : now < S.moDen ? .35 : 1;
+    const ro = biChe() ? 0 : !nghi ? 1 : now < S.nutDen ? 0 : now < S.moDen ? (kichThuoc().lun ? 0 : .35) : 1;
     if (ro === S.doRo) return;
     S.doRo = ro;
     hop.style.opacity = ro === 1 ? '' : String(ro);
