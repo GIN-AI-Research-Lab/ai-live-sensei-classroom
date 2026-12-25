@@ -110,15 +110,10 @@
   const KHOA_LUU = 'sensei_che_do';
   const CHO_TOI_DA = 2500;   // startLecture khong doi lau hon (mang cham): che do bat tu nhip sau khi nap xong
   const DS = [
+    // Chi liet ke che do DA CO tep js/che-do/<id>.js + css: muc chua lam bam vao chi roi ve mac dinh, hoc vien tuong loi
     { id: 'mac-dinh', ten: 'Mặc định', nhom: 'goc', mau: ['#fffdf9', '#c96442'] },
     { id: 'b', ten: 'Điện ảnh', nhom: 'moi', mau: ['#0b0907', '#dcb65e'] },
-    { id: 'c', ten: 'Bản đồ tư duy', nhom: 'moi', mau: ['#fffcf6', '#1f1d19'] },
-    { id: 'd', ten: 'Vui nhộn game', nhom: 'moi', mau: ['#fff3da', '#6c4dff'] },
-    { id: 'e', ten: 'Kính cực quang', nhom: 'moi', mau: ['#0b1036', '#5ef2d0'] },
-    { id: 'f', ten: 'Sổ tay phác thảo', nhom: 'moi', mau: ['#fbf8f1', '#2f5d9e'] },
-    { id: 'g', ten: 'Poster Nhật Bản', nhom: 'moi', mau: ['#f2ebdc', '#c8322b'] },
     { id: 'h', ten: 'Giấy cắt lớp', nhom: 'moi', mau: ['#f5dcc0', '#a24c30'] },
-    { id: 'i', ten: 'Chương trình TV', nhom: 'moi', mau: ['#0b2461', '#ffc21a'] },
     { id: 's', ten: 'Bảng đen lớp học', nhom: 'moi', mau: ['#2f4a3c', '#f4efe0'] },
     { id: 'r', ten: 'Bảng đen (Remotion thử)', nhom: 'moi', mau: ['#24382e', '#f6d77a'] },
   ];
