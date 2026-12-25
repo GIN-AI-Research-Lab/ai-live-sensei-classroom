@@ -22,3 +22,7 @@ private/
 
 # Video concept nang (giu tren may, khong dua len git)
 docs/concept-moi/*.mp4
+thu-nghiem/remotion-s/node_modules/
+
+# Co so du lieu tai khoan hoc vien (tai_khoan.py)
+.du-lieu/

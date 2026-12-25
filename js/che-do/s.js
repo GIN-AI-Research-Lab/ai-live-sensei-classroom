@@ -2398,6 +2398,12 @@
     viet(c, ng.querySelector('.s-nl'), 0, 0.12, { cam: false });
     viet(c, ng.querySelector('.s-ng'), 0.08, null, { max: 0.45 });
   }
+  /** Nghia viet SONG SONG voi cau Nhat: bat dau cung token dau, keo dai het cau (que phan de cho chu Nhat) */
+  function vietNgSong(c, ng, t, dur) {
+    if (!ng || !ng.isConnected) return;
+    viet(c, ng.querySelector('.s-nl'), t, 0.12, { cam: false });
+    viet(c, ng.querySelector('.s-ng'), t + 0.08, dur, { cam: false });
+  }
   /** Bo cuc (chu cau + nghia) cua mot luot thoai: do mot lan, dung lai (luot ke tiep duoc do san luc ranh) */
   function layLuotNd(K, line) {
     const dt = st.dt, u = st.u, Rb = K.Rb;
@@ -2511,12 +2517,14 @@
       g.coKaraoke = true;
       if (g.henChu) { g.henChu.kill(); g.henChu = null; }
       karaokeCau(m, c, ds, g.cau, g.tokEls, g.tokTile, (k, t, d) => vietTok(c, g.tokEls[k], t, d));
-      const cuoi = ds[ds.length - 1];
-      if (cuoi && cuoi.i >= (g.toks.length - 2)) {
-        if (g.henNg) g.henNg.kill();
-        const t = Math.max(0, cuoi.T - m.api.bayGio()) + 0.2;
-        g.henNg = G.delayedCall(t, () => vietNg(c, g.ng));
-        c.hen.push(g.henNg);
+      // Nghia tieng Viet chay CUNG nhip voi chu Nhat (truoc day: viet sau token cuoi + 0.2 s, 0.45 s ->
+      // cau thoai ke tiep toi ngay, nguoi hoc khong kip doc nghia)
+      const dau = ds[0], cuoi = ds[ds.length - 1];
+      if (dau && cuoi && !g.ngSong) {
+        g.ngSong = true;
+        if (g.henNg) { g.henNg.kill(); g.henNg = null; }
+        const t0 = Math.max(0, dau.T - m.api.bayGio() - m.api.LEAD);
+        vietNgSong(c, g.ng, t0, Math.max(0.6, cuoi.T - dau.T + 0.25));
       }
     } else karaokeCau(m, c, ds, g.cau, g.tokEls, g.tokTile, null);
   }

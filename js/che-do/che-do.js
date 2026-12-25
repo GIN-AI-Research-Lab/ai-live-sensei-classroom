@@ -110,21 +110,18 @@
   const KHOA_LUU = 'sensei_che_do';
   const CHO_TOI_DA = 2500;   // startLecture khong doi lau hon (mang cham): che do bat tu nhip sau khi nap xong
   const DS = [
+    // Chi liet ke che do DA CO tep js/che-do/<id>.js + css: muc chua lam bam vao chi roi ve mac dinh, hoc vien tuong loi
     { id: 'mac-dinh', ten: 'Mặc định', nhom: 'goc', mau: ['#fffdf9', '#c96442'] },
     { id: 'b', ten: 'Điện ảnh', nhom: 'moi', mau: ['#0b0907', '#dcb65e'] },
-    { id: 'c', ten: 'Bản đồ tư duy', nhom: 'moi', mau: ['#fffcf6', '#1f1d19'] },
-    { id: 'd', ten: 'Vui nhộn game', nhom: 'moi', mau: ['#fff3da', '#6c4dff'] },
-    { id: 'e', ten: 'Kính cực quang', nhom: 'moi', mau: ['#0b1036', '#5ef2d0'] },
-    { id: 'f', ten: 'Sổ tay phác thảo', nhom: 'moi', mau: ['#fbf8f1', '#2f5d9e'] },
-    { id: 'g', ten: 'Poster Nhật Bản', nhom: 'moi', mau: ['#f2ebdc', '#c8322b'] },
     { id: 'h', ten: 'Giấy cắt lớp', nhom: 'moi', mau: ['#f5dcc0', '#a24c30'] },
-    { id: 'i', ten: 'Chương trình TV', nhom: 'moi', mau: ['#0b2461', '#ffc21a'] },
     { id: 's', ten: 'Bảng đen lớp học', nhom: 'moi', mau: ['#2f4a3c', '#f4efe0'] },
+    { id: 'ai', ten: 'AI đạo diễn (thử)', nhom: 'moi', mau: ['#f4ead6', '#d7261e'] },   // Gemini Live tu dung canh: js/dao-dien.js
+    { id: 'r', ten: 'Bảng đen (Remotion thử)', nhom: 'moi', mau: ['#24382e', '#f6d77a'] },
   ];
   const CO_TINH = new Set(['h', 's']);   // che do co giao dien tinh (css/che-do/<k>-tinh.css) cho luc chua giang
   const THEO_ID = Object.create(null);
   DS.forEach((m) => { THEO_ID[m.id] = m; });
-  const THU_VIEN = { gsap: 'gsap.min.js', CustomEase: 'CustomEase.min.js', SplitText: 'SplitText.min.js', Flip: 'Flip.min.js', DrawSVGPlugin: 'DrawSVGPlugin.min.js' };
+  const THU_VIEN = { gsap: 'gsap.min.js', CustomEase: 'CustomEase.min.js', SplitText: 'SplitText.min.js', Flip: 'Flip.min.js', DrawSVGPlugin: 'DrawSVGPlugin.min.js', SenseiRemotionS: 'vendor/remotion-s/remotion-s.js' };   // gia tri co '/' = duong dan day du, khong phai plugin gsap
 
   const DEF = Object.create(null);       // id che do moi -> def da dang ky
   const napTep = Object.create(null);    // id -> Promise<boolean>
@@ -185,12 +182,12 @@
       if (!ok) return false;
       if (ten === 'gsap' && window.gsap) return true;
       if (ten !== 'gsap' && window[ten]) return true;
-      return napScript('vendor/gsap/' + THU_VIEN[ten]);
+      return napScript(THU_VIEN[ten].includes('/') ? THU_VIEN[ten] : 'vendor/gsap/' + THU_VIEN[ten]);
     }).then((ok) => {
       if (!ok) return false;
       try {
         if (ten === 'gsap') { if (window.gsap && gsap.ticker) gsap.ticker.lagSmoothing(500, 33); }
-        else if (window.gsap && window[ten]) gsap.registerPlugin(window[ten]);
+        else if (window.gsap && window[ten] && !THU_VIEN[ten].includes('/')) gsap.registerPlugin(window[ten]);
       } catch (e) { canhBao('dang ky ' + ten, e); }
       return ten === 'gsap' ? !!window.gsap : !!window[ten];
     }).then((ok) => { if (!ok) { delete napTV[ten]; canhBao('không nạp được thư viện ' + ten); } return ok; });
@@ -263,11 +260,14 @@
     const [a, b] = m.mau || ['#fff', '#c96442'];
     return `<span class="cd-mau" aria-hidden="true" style="--cd-a:${a};--cd-b:${b}"></span>`;
   }
+  /** Cach noi cua Sensei (js/tinh-cach.js): chung menu voi giao dien san khau vi deu la tuy chon cua lop */
+  const TC = window.SenseiTinhCach;
+  const veCachNoi = () => (TC ? `<div class="cd-nhom" role="group" aria-label="Cách nói của Sensei"><p class="cd-nhom-ten">Cách nói của Sensei</p>${TC.DS.map((d) => `<button type="button" class="cd-muc" role="menuitemradio" data-noi="${d.id}" aria-checked="false"><span class="cd-ten">${d.ten}<small>${d.moTa}</small></span><i class="cd-dau fa-solid fa-check" aria-hidden="true"></i></button>`).join('')}</div>` : '');
   function veMenu() {
     const muc = (m) => `<button type="button" class="cd-muc" role="menuitemradio" data-id="${m.id}" aria-checked="false">${veMau(m)}<span class="cd-ten">${m.ten}</span>${m.nhom === 'moi' ? `<span class="cd-ma">${m.id.toUpperCase()}</span>` : ''}<i class="cd-dau fa-solid fa-check" aria-hidden="true"></i></button>`;
     const nhom = (ten, loai) => `<div class="cd-nhom" role="group" aria-label="${ten}"><p class="cd-nhom-ten">${ten}</p>${DS.filter((m) => m.nhom === loai).map(muc).join('')}</div>`;
-    return `<div class="cd-dau-menu"><span>Chế độ sân khấu</span><span class="cd-phu">áp dụng cho mọi bài</span></div>
-      <div class="cd-cuon">${DS.filter((m) => m.nhom === 'goc').map(muc).join('')}${nhom('Chế độ mới', 'moi')}</div>
+    return `<div class="cd-dau-menu"><span>Giao diện bài giảng</span><span class="cd-phu">áp dụng cho mọi bài</span></div>
+      <div class="cd-cuon">${DS.filter((m) => m.nhom === 'goc').map(muc).join('')}${nhom('Chế độ mới', 'moi')}${veCachNoi()}</div>
       <p class="cd-tb" aria-live="polite"></p>`;
   }
   /** <html data-che-do="<id>">: id dang CHON (ap ngay ca luc chua giang) — CSS tinh <k>-tinh.css bam vao day */
@@ -282,14 +282,15 @@
     datDauTinh();
     if (!ui.menu) return;
     ui.menu.querySelectorAll('.cd-muc').forEach((b) => {
+      if (b.dataset.noi) { b.setAttribute('aria-checked', b.dataset.noi === TC.dang() ? 'true' : 'false'); return; }
       const k = b.dataset.id;
       b.setAttribute('aria-checked', k === st.muon ? 'true' : 'false');
       b.classList.toggle('is-dang', k === st.dang && k !== st.muon);
     });
     const m = THEO_ID[st.muon];
     if (ui.nut) {
-      ui.nut.title = 'Chế độ sân khấu: ' + (m ? m.ten : '');
-      ui.nut.setAttribute('aria-label', 'Chế độ sân khấu: ' + (m ? m.ten : ''));
+      ui.nut.title = 'Giao diện và cách nói của Sensei. Đang dùng: ' + (m ? m.ten : '');
+      ui.nut.setAttribute('aria-label', 'Giao diện và cách nói của Sensei. Đang dùng: ' + (m ? m.ten : ''));
       ui.nut.classList.toggle('is-co', st.muon !== 'mac-dinh');
       if (m) ui.nut.style.setProperty('--cd-b', m.mau[1]);
     }
@@ -342,7 +343,7 @@
     menu.id = 'cheDoMenu';
     menu.className = 'cd-menu';
     menu.setAttribute('role', 'menu');
-    menu.setAttribute('aria-label', 'Chế độ sân khấu');
+    menu.setAttribute('aria-label', 'Giao diện và cách nói của Sensei');
     menu.hidden = true;
     menu.innerHTML = veMenu();
     document.body.appendChild(menu);
@@ -353,6 +354,7 @@
       const b = e.target.closest && e.target.closest('.cd-muc');
       if (!b) return;
       e.stopPropagation();
+      if (b.dataset.noi) { TC.dat(b.dataset.noi); capNhatMenu(); if (dangGiang()) ui.tb.textContent = 'Sensei sẽ đổi cách nói từ phần giảng tiếp theo'; return; }
       chon(b.dataset.id);
       if (!dangGiang() || st.muon === st.dang) dongMenu(true);
       else capNhatMenu();

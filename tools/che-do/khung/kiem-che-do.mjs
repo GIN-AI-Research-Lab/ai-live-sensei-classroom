@@ -22,7 +22,7 @@ import path from 'node:path';
 
 const av = process.argv.slice(2);
 const ID = av[0];
-if (!ID || !/^[a-z]$/.test(ID)) { console.error('dung: node kiem-che-do.mjs <a..j> [kiem|anh|so-sanh|video|all] [--ra DIR] [--proto FILE]'); process.exit(2); }
+if (!ID || !/^([a-z]|ai)$/.test(ID)) { console.error('dung: node kiem-che-do.mjs <a..j> [kiem|anh|so-sanh|video|all] [--ra DIR] [--proto FILE]'); process.exit(2); }
 const TUY = { phan: [], ra: path.join(SCR, 'che-do', ID), proto: null, giay: 20, them: '', tu: null, ten: '' };
 for (let i = 1; i < av.length; i++) {
   const a = av[i];

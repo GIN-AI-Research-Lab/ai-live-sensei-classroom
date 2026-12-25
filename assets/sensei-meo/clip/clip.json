@@ -117,6 +117,56 @@
    "giay": 6.0,
    "khung": 360,
    "kb": 424
+  },
+  "buon-kin": {
+   "giay": 6.0,
+   "khung": 360,
+   "kb": 357
+  },
+  "chao-kin": {
+   "giay": 4.0,
+   "khung": 240,
+   "kb": 223
+  },
+  "cui-chao-kin": {
+   "giay": 4.0,
+   "khung": 240,
+   "kb": 234
+  },
+  "de-biu-kin": {
+   "giay": 6.0,
+   "khung": 360,
+   "kb": 386
+  },
+  "gian-kin": {
+   "giay": 5.2,
+   "khung": 312,
+   "kb": 290
+  },
+  "ngac-nhien-kin": {
+   "giay": 6.0,
+   "khung": 360,
+   "kb": 360
+  },
+  "suy-nghi-kin": {
+   "giay": 6.0,
+   "khung": 360,
+   "kb": 362
+  },
+  "that-vong-kin": {
+   "giay": 4.27,
+   "khung": 256,
+   "kb": 275
+  },
+  "vui-kin": {
+   "giay": 6.0,
+   "khung": 360,
+   "kb": 411
+  },
+  "xau-ho-kin": {
+   "giay": 6.0,
+   "khung": 360,
+   "kb": 386
   }
  }
 }

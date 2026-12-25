@@ -453,7 +453,7 @@ try {
   const W = JSON.parse(await t.ev(`JSON.stringify(window.__ws)`));
   kt('C', 'duong that (VoiceActorPool + WebSocket gia): 20 dong xong, ket-bai-2 loi sau 3 lan', xongC && c.filter(d => d.tt === 'xong').length === 20 && c.find(d => d.id === 'ket-bai-2').tt === 'loi', `${((Date.now() - tC0) / 1000).toFixed(0)} s`);
   kt('C', 'moi phien setup khoa giong Charon va mang ACTOR_BRIEF (khong dich, khong them bot)', W.setup.length >= 2 && W.setup.every(s => s.voice === 'Charon' && /KHÔNG dịch/.test(s.brief) && /ĐỌC LẠI ĐÚNG NGUYÊN VĂN/.test(s.brief) && /đúng ngôn ngữ của chính văn bản/.test(s.brief)), `${W.setup.length} phien`);
-  kt('C', 'model chinh hong (ma 1008) -> du phong gemini-3.8-live, sau do uu tien model dang chay', W.setup[0].model === 'models/gemini-3.1-flash-live-preview' && W.setup[1].model === 'models/gemini-3.8-live' && W.luot.slice(0, 20).every(l => l.model === 'models/gemini-3.8-live'), W.setup.slice(0, 3).map(s => s.model.replace('models/', '')).join(' > '));
+  kt('C', 'model chinh hong (ma 1008) -> du phong gemini-4-live, sau do uu tien model dang chay', W.setup[0].model === 'models/gemini-3.1-flash-live-preview' && W.setup[1].model === 'models/gemini-4-live' && W.luot.slice(0, 20).every(l => l.model === 'models/gemini-4-live'), W.setup.slice(0, 3).map(s => s.model.replace('models/', '')).join(' > '));
   kt('C', 'luot noi gui di: "Đọc nguyên văn câu này:" + dung van ban (21 dong, ke ca doc "chỗ trống")', (() => {
     const mong = new Set(dongKb.map(l => 'Đọc nguyên văn câu này:\n' + (l.id === 'cau-hoi-1' ? 'Thử nhé: わたし, chỗ trống, ナムです. Điền trợ từ nào?' : l.text)));
     const co = new Set(W.luot.map(l => l.text));

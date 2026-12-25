@@ -94,6 +94,7 @@
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12);
 }
 .cd-menu .cd-ten { flex: 1 1 auto; min-width: 0; }
+.cd-menu .cd-ten small { display: block; margin-top: 1px; font-size: 12px; font-weight: 500; color: var(--muted); }
 .cd-menu .cd-ma { flex: none; font-size: 12px; font-weight: 700; color: var(--faint); }
 .cd-menu .cd-dau { flex: none; width: 14px; color: var(--accent-deep); opacity: 0; }
 .cd-menu .cd-muc[aria-checked="true"] .cd-dau { opacity: 1; }

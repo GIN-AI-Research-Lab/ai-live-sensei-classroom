@@ -198,6 +198,7 @@ class Trang {
       if (u && this.goc && !u.startsWith(this.goc) && u !== 'about:blank') this.log.push({ loai: 'exception', text: 'trang bi dieu huong ra ngoai: ' + u, luc: Date.now() });
     });
     await this.coManHinh(TUY.w, TUY.h);
+    await this.media(process.env.SENSEI_GIAM_CD === '1');   // xem cdp-lib.mjs: ep no-preference tru khi dat SENSEI_GIAM_CD=1
   }
   async ev(expr) {
     const r = await this.c.send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true, userGesture: true });
@@ -1506,7 +1507,7 @@ async function saiSoDongBo(t, LEAD = 0.12) {
     for (const e of nk) {
       if (e.firedCtx == null) continue;
       const L = luot.find(l => l.tag === e.luot);
-      if (e.via === 'khop' && !nhipBo.has(e.nhip) && e.viTri != null) {
+      if ((e.via === 'khop' || e.via === 'amTruoc') && !nhipBo.has(e.nhip) && e.viTri != null) {
         const that = __moPhong.thoiDiemThat(e.luot, e.viTri);
         if (that != null) khop.push({ nhip: e.nhip, kind: e.kind, id: e.id, loai: e.loai, err: e.firedCtx + ${LEAD} - that });
       } else if (e.via === 'dauTien' && L && L.tFirst != null) dau.push({ nhip: e.nhip, id: e.id, err: e.firedCtx + ${LEAD} - L.tFirst });

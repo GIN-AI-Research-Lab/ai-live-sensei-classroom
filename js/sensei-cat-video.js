@@ -30,6 +30,8 @@
   'use strict';
 
   const THU_MUC = 'assets/sensei-meo/clip/';
+  // assets/ duoc trinh duyet giu 1 ngay: thay clip / bo mieng tai cho thi doi so nay de may nguoi hoc tai ban moi
+  const PB = '?v=20261225b';
   const TI_LE = 540 / 494;                       // rong / cao khung clip
   // 'noi' = clip noi cua luot nay (noi-kin khi co bo khau hinh, xem banNoi); tai sau khi biet bo khau hinh co khong
   const NAP_TRUOC = ['nghi', 'chao'];
@@ -39,14 +41,18 @@
   // Loai clip -> ai duoc ngat ngang (coTheNgat). Khong co ten o day = cam xuc ('cx').
   const LOAI = { nghi: 'nen', noi: 'noi', 'noi-tay-trai': 'tay', 'noi-tay-phai': 'tay', 'noi-kin': 'noi',
     'noi-kin-tay-trai': 'tay', 'noi-kin-tay-phai': 'tay', 'liem-tay': 'ranh',
-    'ngu-gat': 'ranh', 'ngu-vao': 'ngu', ngu: 'ngu', 'ngu-day': 'day', chao: 'chao', 'cui-chao': 'chao' };
+    'ngu-gat': 'ranh', 'ngu-vao': 'ngu', ngu: 'ngu', 'ngu-day': 'day', chao: 'chao', 'cui-chao': 'chao', 'chao-kin': 'chao', 'cui-chao-kin': 'chao' };
   const LAP = new Set(['nghi', 'noi', 'ngu']);   // chay tiep chinh no thi de trinh duyet tu lap (khong hut khung)
   const XOAY = ['noi', 'noi-tay-trai', 'noi', 'noi-tay-phai'];
   // Clip noi -> ban mieng khep cho lop mom (cung cu chi). Tracking: <ten>.mieng.json (cung thu muc).
   const KIN = { noi: 'noi-kin', 'noi-tay-trai': 'noi-kin-tay-trai', 'noi-tay-phai': 'noi-kin-tay-phai' };
+  // Cam xuc / chao: <ten>-kin = cung cu chi, mieng da khep san (tools/meo_do_mieng.py) -> van nhep theo tieng khi vua noi vua dien.
+  // Ban goc (mieng dien san: cuoi to, gam...) chi dung luc khong giang, khong noi.
+  const CX_KIN = ['vui', 'de-biu', 'that-vong', 'ngac-nhien', 'buon', 'gian', 'xau-ho', 'suy-nghi', 'chao', 'cui-chao'];
+  CX_KIN.forEach((t) => { KIN[t] = t + '-kin'; });
   const LA_KIN = new Set(Object.values(KIN));
   // Cam xuc vua noi vua dien: im han thi duoc cat sau 2.5 s (suy-nghi thi de dien het)
-  const CX_NOI = new Set(['vui', 'de-biu', 'that-vong', 'ngac-nhien', 'buon', 'gian', 'xau-ho']);
+  const CX_NOI = new Set(['vui', 'de-biu', 'that-vong', 'ngac-nhien', 'buon', 'gian', 'xau-ho'].flatMap((t) => [t, t + '-kin']));
 
   // Dau ban tay dang gio, do tu clip that (diem xa vai nhat cua vung khong phai nen, khung 540x494 -> 0..1):
   // [giay, x, y]. ben = ben cua ANH (tay phai cua meo nam ben trai anh). noi-tay-trai gio ca hai tay lan luot.
@@ -136,7 +142,12 @@
     const goc = W < 700 ? Math.min(150, Math.max(120, H * .17))
       : H < 500 ? Math.min(130, Math.max(96, H * .26)) : Math.min(420, Math.max(150, Math.min(H * .32, W * .24)));
     const cao = W >= 1000 && H >= 500 && S.heSo !== 1 ? Math.round(Math.min(goc * S.heSo, H * .46, W * .34)) : goc;
-    const day = H - (document.querySelector('.deck-bottom')?.offsetHeight || 64);
+    let day = H - (document.querySelector('.deck-bottom')?.offsetHeight || 64);
+    // Dien thoai doc, o go cau hoi mo het be ngang: meo dung nap sau o go (van nghe, van cu dong) thay vi bi an
+    if (W < 700 && H >= 500 && document.body.classList.contains('co-chat')) {
+      const c = document.getElementById('chatDock');
+      if (c && c.offsetHeight) day = Math.min(day, c.offsetTop + 32);
+    }
     const lun = W < 700 && H >= 500 ? Math.round(cao * .36) : 0;
     return { W, H, cao, rong: cao * TI_LE, day, chan: day + lun, lun, noiLen: lun ? Math.round(cao * .2) : 0 };
   }
@@ -232,17 +243,18 @@
     const cur = hienTai();
     return !S.chi && !S.noi && !S.cho && (!cur || ['nen', 'ranh', 'ngu', 'day'].includes(LOAI[cur.ten]));
   }
-  // Do ro: 0 = bi tam che / dien thoai dung nghi de len nut bam (nhip dung giai ma), .35 = dung nghi tren noi dung,
+  // Do ro: 0 = bi tam che / dien thoai dung nghi de len nut bam (nhip dung giai ma), .35 = dung nghi tren noi dung (dien thoai: an han, man hep nen mo van vuong chu),
   // 1 = binh thuong.
   // Xet ~7 lan/giay, mo / an thi giu them .6 s cho khoi nhap nhay.
   function capNhatDoRo(now) {
     if (now < S.xetLuc) return;
     S.xetLuc = now + .15;
-    const nghi = nghiNgoi();
+    // Dien thoai, ngoai san khau giang: ca luc noi / bieu cam cung nhuong cho chu (man hep, khong con cho nao khac de dung)
+    const nghi = nghiNgoi() || (kichThuoc().lun > 0 && !window.SenseiMotion?.dangGiang?.());
     const de = nghi ? deLenNoiDung() : 0;
     if (de) S.moDen = now + .6;
     if (de === 2 && kichThuoc().lun) S.nutDen = now + .6;
-    const ro = biChe() ? 0 : !nghi ? 1 : now < S.nutDen ? 0 : now < S.moDen ? .35 : 1;
+    const ro = biChe() ? 0 : !nghi ? 1 : now < S.nutDen ? 0 : now < S.moDen ? (kichThuoc().lun ? 0 : .35) : 1;
     if (ro === S.doRo) return;
     S.doRo = ro;
     hop.style.opacity = ro === 1 ? '' : String(ro);
@@ -256,7 +268,7 @@
     let k = KHO[ten];
     if (!k) {
       k = KHO[ten] = { url: null, hong: !co(ten) };
-      k.p = k.hong ? Promise.resolve(null) : fetch(THU_MUC + ten + '.mp4')
+      k.p = k.hong ? Promise.resolve(null) : fetch(THU_MUC + ten + '.mp4' + PB)
         .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
         .then((b) => (k.url = URL.createObjectURL(b)))
         .catch((e) => { k.hong = true; console.warn('[MeoClip] khong nap duoc clip', ten, e.message || e); return null; });
@@ -286,11 +298,11 @@
   // BO KHAU HINH: mieng.json (o atlas, mat na, gain) + atlas 1x + tracking 3 clip kin (~140 KB ca bo).
   // Thieu / hong bat ky phan chung nao -> clip noi cu (noi, noi-tay-*), khong lop mom.
   // -------------------------------------------------------------------------
-  const layJson = (f) => fetch(THU_MUC + f)
+  const layJson = (f) => fetch(THU_MUC + f + PB)
     .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + f); return r.json(); });
   // Atlas alpha THANG: giai ma khong nhan truoc alpha, khong doi khong gian mau (shader tu nhan)
   function docAtlas(f) {
-    return fetch(THU_MUC + f).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + f); return r.blob(); })
+    return fetch(THU_MUC + f + PB).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + f); return r.blob(); })
       .then((b) => (window.createImageBitmap
         ? createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
         : new Promise((ok, loi) => {
@@ -342,7 +354,7 @@
     if (f.some((r) => r.length < 8)) console.warn('[MeoClip] tracking', ten, 'thieu cot kL/kR: coi k = 1 (vien mom co the lech)');
     const khung = d.khung || f.length;
     const het = Number.isInteger(d.hetTu) && d.hetTu > 0 && d.hetTu < f.length ? d.hetTu : f.length - 1;
-    const G = M.meta && M.meta.gain && M.meta.gain[ten];
+    const G = d.gain || (M.meta && M.meta.gain && M.meta.gain[ten]);
     if (!G) console.warn('[MeoClip] mieng.json thieu gain cho', ten, '- khong bu sang');
     // Do lech tu the moi khung so voi tu the nghi (px, 4 diem quanh mom) — khung 0 cua moi clip khong ngu trung
     // noi-kin#0 trong 0.1 px. Dung de chi doi sang clip khac luc im khi dau da ve cho (khong bong ma khi tron cheo).
@@ -708,7 +720,20 @@
   }
   // Hinh mieng luc khung nay LEN MAN: dong ho tieng + ~1.5 khung man (canvas ve bay gio hien o lan lam tuoi sau).
   // Khong co dong thoi gian (loi thoai nhan vat phat tron clip, ...) ma loa dang keu: chi theo do to.
-  function lucMieng() {
+  // "Tron vanh ro chu": giua hai am mieng phai khep thay ro. So do mo voi dinh vua qua (tut dan ~.3 s): tut duoi ~2/3 dinh
+  // la dang chuyen am -> khep nhanh hon tieng that; gan dinh thi mo tron. Doi nguyen am: chuyen hinh gon, khong keo dai.
+  const net = { dinh: 0, luc: 0 };
+  function roAm(l) {
+    const now = performance.now(), dt = Math.min(200, now - (net.luc || now)) / 1000;
+    net.luc = now;
+    const mo = l.mo || 0;
+    net.dinh = Math.max(mo, net.dinh * Math.exp(-dt / .3));
+    if (mo < .05 || net.dinh < .1) return l;
+    const t = l.t || 0;
+    return { a: l.a, b: l.b, t: smooth(.25, .75, t), mo: Math.min(1, mo * 1.25) * smooth(.3, .72, mo / net.dinh), co: l.co };
+  }
+  const lucMieng = () => roAm(lucTho());
+  function lucTho() {
     const eng = window.__audioEngine, d = dongHoAm();
     if (d) {
       try {
@@ -1064,6 +1089,8 @@
     const toc = tua ? TUA_VE : 1;
     if (cur.v.playbackRate !== toc) cur.v.playbackRate = toc;
     if (cur.ten === 'ngu' && canDay(now)) return batDau(sanSang('ngu-day') ? 'ngu-day' : 'nghi', 250);
+    // Bat dau noi khi clip cam xuc / chao ban goc (mieng dien san) dang chay: sang clip noi de mieng khop tieng
+    if (dangNoi() && CX_KIN.includes(cur.ten) && banNoi(cur.ten) !== cur.ten) return batDau(keTiep(true), 200);
     if (S.cho) return xetCho();
     // nghi -> clip noi: tron 150 ms (hai tu the nghi gan trung nhau) cho kip am tiet dau; ranh / day: 200 ms
     if (dangNoi() && !cur.yeu && (k === 'nen' || k === 'ranh' || (k === 'day' && cur.tg > 3))) {
@@ -1104,7 +1131,7 @@
   }
   // Che do nhe (window.SenseiLite, js/che-do/che-do.js): may yeu / dpi cao cpu nho -> ha DPR canvas meo + laser (khong doi bo cuc)
   const nhe = () => !!(window.SenseiLite && window.SenseiLite.on);
-  const dprLaser = () => Math.min(devicePixelRatio || 1, nhe() ? 1 : 1.5);
+  const dprLaser = () => Math.min(devicePixelRatio || 1, innerWidth < 700 ? 2 : nhe() ? 1 : 1.5);   // man nho: 2x van it diem anh hon may tinh 1x
   function xoaLaser() {
     if (!laserBan) return;
     ctx2d.clearRect(0, 0, laser.width, laser.height);
@@ -1203,7 +1230,7 @@
   const chuanHoa = (k) => String(k || '').trim().toLowerCase().replace(/-/g, '_');
   const tenTep = (k) => k.replace(/_/g, '-');
   function yeuCau(ten, loai) {
-    ten = banNoi(ten);                                       // noi-tay-* -> ban kin khi co khau hinh
+    if (!KIN[ten] || !CX_KIN.includes(ten) || S.giang || S.noi || sapNoi()) ten = banNoi(ten);   // ban mieng khep khi co khau hinh
     if (!S.san || !co(ten)) return false;
     const now = bayGio();
     S.mocKhac = now;
@@ -1377,8 +1404,9 @@
     const { W, H, cao, rong } = kichThuoc();
     hop.style.width = rong + 'px'; hop.style.height = cao + 'px';
     if (gl) {
-      // Khong ve net hon clip goc (540 px): may tu phong to phan con lai
-      const cw = Math.min(540, Math.round(rong * Math.min(devicePixelRatio || 1, nhe() ? 1.25 : 2)));
+      // Dung mat do diem anh cua man (dien thoai 3x), tran = clip goc 540 px. Ca che do nhe: canvas nay chi ~0,25 Mpx,
+      // iPhone bi xep "nhe" vi trinh duyet bao 4 nhan ma ha xuong 1,25x thi meo nhoe thay ro.
+      const cw = Math.min(540, Math.round(rong * (devicePixelRatio || 1)));
       const ch = Math.round(cw / TI_LE);
       if (khung.width !== cw || khung.height !== ch) { khung.width = cw; khung.height = ch; S.veLai = true; henVe(); }
     }
@@ -1436,7 +1464,7 @@
     if (hub) hub.dangKy(api); else window.SenseiAvatar = api;
     capNhatTinh();
     // clip.json: danh sach clip co that + mau nen. Chua co / loi thi coi nhu du clip, mau nen mac dinh.
-    fetch(THU_MUC + 'clip.json').then((r) => (r.ok ? r.json() : null)).then((m) => {
+    fetch(THU_MUC + 'clip.json' + PB).then((r) => (r.ok ? r.json() : null)).then((m) => {
       if (m && typeof m === 'object') {
         MF = m;
         if (BV && Array.isArray(m.mauNen)) BV.datMauNen(m.mauNen);

@@ -2118,6 +2118,7 @@
   const khoaNk = (st) => (st.kh ? { jp: st.kh.jp.map((k) => k.n), vn: st.kh.vn.slice() } : null);
   function banCue(w, st, via) {
     if (st.tt === 'da' || st.tt === 'bo') return;
+    if (S.giu && !S.hoiDap) return;          // hoc vien dang hoi: khung dung yen, khong dua them gi len
     if (st.timer != null) { huyHen(st.timer); st.timer = null; }
     st.tt = 'da';
     const firedCtx = dongHo(), firedPerf = performance.now();
@@ -3636,6 +3637,9 @@
     const m0 = performance.now();
     if (!beat || !taoSan()) return;
     ctx = ctx || {};
+    // Hoi bai (js/hoi-bai.js): canh nay mo ra de tra loi cau hoi khi bai giang dang tam dung; nhip giang that thi thoi giu khung
+    S.giu = S.hoiDap = !!ctx.hoiDap;
+    dom.san.inert = S.hoiDap;
     const cu0 = S.canh;
     const tuTat = S.che === 'tat' || S.laBatDau || !!ctx.laBatDau || !cu0;
     S.laBatDau = false;
@@ -3743,7 +3747,7 @@
     if (!tiep) henThe(() => hienTheXong(o, w), Math.max(300, nenMs + 20));
     else if (tiep.isChapterStart) {
       // duyet r2: the chuong thay duoc ~1.3-1.4 s (lat som, gan het khoang nghi 1600 ms)
-      lat = Math.max(Math.min(160, (o.gapMs || 1600) * 0.1), nenMs + 20);
+      lat = Math.max(Math.min(160, (o.gapMs || 1600) * 0.1), nenMs + 20, Number(o.giuMs) || 0);   // giuMs: con dang doc canh cuoi cua phan truoc
       henThe(() => hienTheChuong(o, w), lat);
     }
     // T8: dung truoc canh nhip ke tiep trong khoang nghi — sau khi nen / lat the chuong da xong chuyen dong,
@@ -3755,7 +3759,35 @@
     }
   }
 
+  /**
+   * GIU KHUNG khi hoc vien hoi bai: bai giang tam dung nhung san khau dung yen nguyen khung dang xem (khong ve luoi).
+   * Chuyen dong dang do duoc chay not, sau do moi hen gio cua canh deu bo. Meo o lop rieng nen van cu dong.
+   */
+  function giuKhung() {
+    if (S.che === 'tat' || !dom.san || dom.san.hidden) return false;
+    if (S.giu) return true;                  // hoi them khi dang xem canh tra loi: giu luon canh do
+    S.giu = true; S.hoiDap = false;
+    dom.san.inert = true;
+    if (CD.canh) cdBao('giu');               // che do bo nhan manh dang do (roi den lam mo cac khoi khac)
+    const g = S.epoch;
+    henDon(() => { if (S.giu && !S.hoiDap && S.epoch === g) { S.the++; huyHetHen(); } }, 2800);
+    return true;
+  }
+  /** Mo muc duoc hoi len san khau (bai giang van tam dung); hien du noi dung cua muc som, khong doi Sensei noi toi tung phan */
+  function hoiMuc(beat, ctx) {
+    batDauNhip(beat, Object.assign({}, ctx, { hoiDap: true, isResume: true }));
+    khiGuiLuot();                            // cau hoi bang giong khong co lenh gui rieng: mo san luot de nhan loi / tieng Sensei
+    const w = S.canh;
+    henThe(() => { if (S.canh === w && S.hoiDap) nenCanh(w, false); }, 1300);
+  }
+  function thaKhung() {
+    if (!S.giu) return;
+    S.giu = S.hoiDap = false;
+    tatSan(false);
+  }
   function tatSan(huyHet) {
+    S.giu = S.hoiDap = false;
+    if (dom.san) dom.san.inert = false;
     const dangHien = !!(dom.san && !dom.san.hidden);
     // Che do san khau: go han (lop mo cung san khau) — tiep tuc = dung lai tu dau o nhip sau (nhu canh mac dinh)
     if (CD.def) cdTat(dangHien && !S.giam ? 160 : 0);
@@ -4350,6 +4382,9 @@
         // that cua handler chi biet luc thi hanh o moc tieng (loi thi canhBao o tren).
         return { success: true, choTieng: true };
       }
+      case 'dung_canh':
+        // Cua che do "AI dao dien": js/che-do/ai.js nhan qua cdBao('congCu')
+        return { success: true };
       default:
         if (w) ganCongCu(w, name, args, c);
         return null;
@@ -4417,20 +4452,26 @@
     },
     batDauNhip: boc('batDauNhip', batDauNhip),
     khiHetNhip: boc('khiHetNhip', khiHetNhip),
-    tamDung: boc('tamDung', () => tatSan(false)),
-    tiepTuc: boc('tiepTuc', () => { S.laBatDau = true; }),
+    tamDung: boc('tamDung', () => { if (!S.giu) tatSan(false); }),
+    tiepTuc: boc('tiepTuc', () => { if (!S.giu) S.laBatDau = true; }),
+    giuKhung: boc('giuKhung', giuKhung, false),
+    thaKhung: boc('thaKhung', thaKhung),
+    hoiMuc: boc('hoiMuc', hoiMuc),
+    dangGiu: boc('dangGiu', () => !!S.giu, false),
+    dungYen: boc('dungYen', () => S.giu && !S.hoiDap, false),
     dung: boc('dung', () => tatSan(true)),
     dongBo: boc('dongBo', (state) => {
-      if (state !== 'PLAYING' && (S.che !== 'tat' || document.body.classList.contains('dang-giang'))) tatSan(false);
+      if (state !== 'PLAYING' && !S.giu && (S.che !== 'tat' || document.body.classList.contains('dang-giang'))) tatSan(false);
     }),
     khiGuiLuot: boc('khiGuiLuot', khiGuiLuot),
     khiCoAmThanh: boc('khiCoAmThanh', khiCoAmThanh),
     khiMatAmThanh: boc('khiMatAmThanh', khiMatAmThanh),
-    khiCoLoi: boc('khiCoLoi', khiCoLoi),
+    // khung dang giu nguyen (hoi bai): loi tra loi khong duoc day canh cu chay tiep
+    khiCoLoi: boc('khiCoLoi', (a, b) => { if (!S.giu || S.hoiDap) khiCoLoi(a, b); }),
     khiTuNgat: boc('khiTuNgat', khiTuNgat),
     khiLuotCuHet: boc('khiLuotCuHet', khiLuotCuHet),
     khiXaHang: boc('khiXaHang', khiXaHang),
-    khiLuotXong: boc('khiLuotXong', khiLuotXong),
+    khiLuotXong: boc('khiLuotXong', (a, b) => { if (!S.giu || S.hoiDap) khiLuotXong(a, b); else S.dangSinh = false; }),
     khiCongCu: boc('khiCongCu', (name, args) => {
       const r = khiCongCu(name, args);
       if (CD.canh && S.che !== 'tat') cdBao('congCu', name, args || {}, { T: thoiDiemCongCu() });

@@ -29,13 +29,10 @@ REST_OK = re.compile(r'^v1beta/models/[A-Za-z0-9._-]+:generateContent$')
 
 MAX_BODY = 4 * 1024 * 1024
 WS_MAX_SECONDS = 30 * 60
-WS_PER_IP = 3
+WS_PER_IP = 6                    # Sensei + phien long tieng (moi cau mot phien) + du phong ket noi lai
 LIMITS = {                       # (so yeu cau, cua so giay)
-    # ws_ip 8/phut qua chat: app noi lai phien + xoay key khi rot mang de dang
-    # cham nguong -> bat tay bi 429, app bao nham "API Key va mang" (13/11/2026).
-    # 30/phut van du chan quet ket noi, du rong cho hanh vi noi lai hop le.
-    'rest_ip': (40, 60), 'ws_ip': (30, 60),
-    'rest_all': (240, 60), 'ws_all': (120, 60),
+    'rest_ip': (40, 60), 'ws_ip': (40, 60),   # 8/phut lam 429 ca lop: long tieng mo phien moi cho tung cau
+    'rest_all': (240, 60), 'ws_all': (150, 60),
 }
 _lich_su = collections.defaultdict(collections.deque)
 _ws_dang_mo = collections.Counter()

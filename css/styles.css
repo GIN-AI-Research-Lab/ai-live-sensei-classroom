@@ -620,6 +620,31 @@ body:not([data-tab="grammar"]) .deck-nav { display: none; }
 .deck-chatinput:focus { outline: none; }
 .deck-chatinput::placeholder { color: var(--faint); }
 
+/* Bong loi cua meo luc hoi bai (js/hoi-bai.js): giuc hoi, bao sap tra loi, "Hỏi thêm / Học tiếp" */
+.hb-bong {
+  position: fixed; z-index: 46;
+  right: calc(var(--sensei-rong, 0px) + 14px); bottom: calc(var(--bottom-h) + 12px);
+  max-width: min(340px, calc(100vw - var(--sensei-rong, 0px) - 26px));
+  padding: 12px 14px;
+  border-radius: 16px 16px 4px 16px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface); color: var(--ink);
+  font-size: 15px; line-height: 1.45; font-weight: 600;
+  box-shadow: 0 18px 44px -20px rgba(74, 56, 34, .55);
+  animation: dockIn .24s var(--ease-out) both;
+}
+.hb-bong[hidden] { display: none; }
+body[data-hoi-bai="hoi"] .hb-bong { bottom: calc(var(--bottom-h) + 76px); }   /* tren o go / dai thu am */
+.hb-bong p { margin: 0; text-wrap: pretty; }
+.hb-nut { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.hb-nut .ctl { min-height: 44px; font-variant-numeric: tabular-nums; }
+/* man rong: bong nam tren dau meo, khong lan vao noi dung ben trai */
+@media (min-width: 1000px) and (min-height: 560px) {
+  .hb-bong, body[data-hoi-bai="hoi"] .hb-bong { right: 14px; bottom: calc(var(--bottom-h) + var(--sensei-cao, 0px) + 10px); max-width: 300px; }
+}
+.hb-bong.chi-nut { padding: 6px; border-radius: 16px; }
+.hb-bong.chi-nut .hb-nut { margin-top: 0; flex-wrap: nowrap; }
+
 /* ==========================================================================
    8. THÔNG BÁO
    ========================================================================== */
@@ -653,6 +678,12 @@ body.picker-mo .deck-toasts {   /* body.picker-mo: do app.js (thay :has() — :h
 .toast-error { border-color: rgba(194, 90, 76, .5); color: #8b3628; }
 .toast-error i { color: var(--clay); }
 .toast-info i { color: var(--accent); }
+/* Moi tai lai khi co ban moi (js/ban-moi.js): ngay duoi thanh tren */
+.ban-moi { position: fixed; z-index: 95; top: calc(var(--top-h) + 12px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px); padding: 8px 8px 8px 16px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface-hi); color: var(--ink); font-size: 14px; white-space: nowrap; box-shadow: 0 6px 20px rgba(31, 29, 25, .14); }
+.ban-moi[hidden] { display: none; }
+body.picker-mo .ban-moi { top: auto; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }   /* khong de len o tim bai */
+.ban-moi button { min-height: 44px; padding: 0 14px; border-radius: 10px; font-weight: 600; }
+.ban-moi-tai { background: var(--accent-strong); color: #fff; }
 
 @keyframes toastIn  { from { opacity: 0; translate: 0 -8px; } to { opacity: 1; translate: 0 0; } }
 @keyframes toastOut { to   { opacity: 0; translate: 0 -6px; } }
@@ -830,6 +861,8 @@ button:not(:disabled):not(.ctl):not(.ctl-icon):not(.chapter):active { transform:
   .deck-top { padding: 0 12px; gap: 8px; }
   .deck-brand { gap: 8px; }
   .deck-lesson-select { max-width: none; }
+  /* O cap do rong theo cap dang chon ("N5"), khong theo muc dai nhat ("Nhập môn"): nhuong cho cho ten bai */
+  .deck-level-select { field-sizing: content; }
   /* Song am ra khoi hang, nam de len logo (logo thanh dau hieu "Sensei dang noi"):
      im lang thi mo di ma khong con chiem ~50px cua ten bai */
   .deck-top { position: relative; }
@@ -873,8 +906,20 @@ button:not(:disabled):not(.ctl):not(.ctl-icon):not(.chapter):active { transform:
   .deck-actions .ctl-icon { min-width: 40px; height: 40px; }
   .deck-actions .ctl { padding: 0 9px; gap: 5px; font-size: 12px; }
   .deck-actions .ctl > span { display: none; }
+  /* Hoi / bang / nhan: chu nho duoi bieu tuong nhu hang chuong — chi bieu tuong thi khong doan duoc */
+  .deck-actions #raiseHandBtn,
+  .deck-actions .ctl-icon { flex-direction: column; gap: 3px; width: auto; min-width: 42px; height: 42px; padding: 0 5px; font-size: 14px; line-height: 1; }
+  .deck-actions .ctl-icon:not(.hidden) { display: inline-flex; justify-content: center; }
+  .deck-actions #raiseHandBtn > i,
+  .deck-actions .ctl-icon > i { height: 14px; font-size: 14px; line-height: 14px; }
+  .deck-actions #raiseHandBtn::after,
+  .deck-actions .ctl-icon::after { font-size: 11px; font-weight: 600; line-height: 1.1; }
+  #raiseHandBtn::after   { content: 'Hỏi'; }
+  #boardToggleBtn::after { content: 'Bảng'; }
+  #chatToggleBtn::after  { content: 'Nhắn'; }
   /* Nut chinh: chu ngan theo trang thai (chu day du van o title / trong the span bi an) */
   #autoLectureBtn::after            { content: 'Giảng bài'; }
+  #autoLectureBtn.la-hoc-tiep::after { content: 'Học tiếp'; }
   #autoLectureBtn.ctl-pause::after  { content: 'Dừng'; }
   #autoLectureBtn.ctl-resume::after { content: 'Giảng tiếp'; }
   #autoLectureBtn:has(.fa-spin)::after { content: 'Đang vào…'; }
@@ -883,7 +928,10 @@ button:not(:disabled):not(.ctl):not(.ctl-icon):not(.chapter):active { transform:
   /* "Tiep theo" khong co bieu tuong rieng: ve mui ten bang font Font Awesome */
   .deck-actions .ctl-next::before { content: "\f051"; font: var(--fa-font-solid); }
 
-  .deck-recording { right: 8px; font-size: 12px; }
+  /* chua lan cho meo: dang nghe hoc vien hoi thi phai thay mat meo */
+  .deck-recording { right: calc(var(--sensei-rong, 0px) + 8px); max-width: calc(100vw - var(--sensei-rong, 0px) - 16px); font-size: 12px; }
+  .deck-recording .deck-micpct { display: none; }
+  #micStatusText { overflow: hidden; text-overflow: ellipsis; }
   .deck-micbar { width: 52px; }
 }
 /* 360px: "Ngữ pháp" vua khit o 55px */

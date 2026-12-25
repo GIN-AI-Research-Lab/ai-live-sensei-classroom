@@ -21,6 +21,8 @@ import threading
 import ssl
 import urllib.parse
 
+import tai_khoan
+
 PORT = 3000
 HTTPS_PORT = 3443
 DIRECTORY = os.path.dirname(os.path.abspath(__file__))
@@ -203,8 +205,21 @@ class CORSAndMimeHandler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         return True
 
+    def do_POST(self):
+        if self._chua_dang_nhap():
+            self.close_connection = True       # chua doc than yeu cau
+            return
+        if self.path.startswith('/api/'):
+            tai_khoan.xu_ly(self, 'POST')
+            return
+        self.close_connection = True
+        self.send_error(404, 'File not found')
+
     def do_GET(self):
         if self._chua_dang_nhap():
+            return
+        if self.path.startswith('/api/'):
+            tai_khoan.xu_ly(self, 'GET')
             return
         # Sinh env.js tu .env de trinh duyet doc duoc key ma khong phai nhap tay
         if self.path.split('?')[0] in ENV_PATHS:
@@ -429,7 +444,9 @@ class CORSAndMimeHandler(http.server.SimpleHTTPRequestHandler):
             # Khong con 'Access-Control-Allow-Origin: *': app cung nguon, CORS mo chi giup
             # trang la doc tep cua may nay. no-cache: trinh duyet van giu nhung hoi lai moi lan
             # (ETag -> 304), sua tep la thay ngay.
-            self.send_header('Cache-Control', cc or 'no-cache')
+            # 'private': Cloudflare (Browser Cache TTL) ghi de 'no-cache' thanh max-age=14400 cho js/css
+            # -> nguoi dung ket ban cu 4 gio sau deploy. Co 'private' thi CF giu nguyen header.
+            self.send_header('Cache-Control', cc or 'private, no-cache')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Referrer-Policy', 'same-origin')
         self.send_header('X-Frame-Options', 'SAMEORIGIN')

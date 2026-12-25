@@ -28,9 +28,9 @@ export function giet(pid) {
 const PROF = [];   // thu muc profile Chrome tam (~100 MB moi cai): xoa khi don dep (truoc day chi giet tien trinh -> day o E:)
 export async function donDep() {
   for (const p of PID.splice(0)) await giet(p);
-  for (const d of PROF.splice(0)) { try { fs.rmSync(d, { recursive: true, force: true }); } catch {} }
+  for (const d of PROF.splice(0)) { try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 12, retryDelay: 150 }); } catch {} }
 }
-process.on('exit', () => { for (const d of PROF) { try { fs.rmSync(d, { recursive: true, force: true }); } catch {} } });
+process.on('exit', () => { for (const d of PROF) { try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 12, retryDelay: 150 }); } catch {} } });
 process.on('SIGINT', async () => { await donDep(); process.exit(130); });
 
 export async function congTrong(a, b) {
@@ -105,7 +105,7 @@ export async function moChrome({ w = 1440, h = 900 } = {}) {
   const { sessionId } = await kn.send('Target.attachToTarget', { targetId: trang.targetId, flatten: true });
   return {
     cdp: kn.phien(sessionId), pid: p.pid, prof,
-    dong: async () => { try { await Promise.race([kn.send('Browser.close'), sleep(1500)]); } catch {} await giet(p.pid); try { fs.rmSync(prof, { recursive: true, force: true }); } catch {} },
+    dong: async () => { try { await Promise.race([kn.send('Browser.close'), sleep(1500)]); } catch {} await giet(p.pid); try { fs.rmSync(prof, { recursive: true, force: true, maxRetries: 12, retryDelay: 150 }); } catch {} },
   };
 }
 
@@ -123,6 +123,9 @@ export class Trang {
       if (u && this.goc && !u.startsWith(this.goc) && u !== 'about:blank' && !u.startsWith('file:')) this.log.push({ loai: 'exception', text: 'trang bi dieu huong ra ngoai: ' + u });
     });
     await this.coManHinh(w, h);
+    // Windows co the dang bat "giam chuyen dong" -> Chrome headless bao reduce -> app tat hoat canh (meo thanh anh tinh), do khong dai dien.
+    // Mac dinh ep no-preference (nguoi dung binh thuong); dat SENSEI_GIAM_CD=1 de do dung kich ban giam chuyen dong.
+    await this.media(process.env.SENSEI_GIAM_CD === '1');
   }
   loi() { return this.log.filter((x) => x.loai === 'exception' || x.loai === 'error' || x.loai === 'log-error'); }
   async ev(expr) {
@@ -140,7 +143,7 @@ export class Trang {
   }
   async coManHinh(w, h, mobile = w < 768) {
     this.w = w; this.h = h;
-    await this.c.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
+    await this.c.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: this.dpr || +process.env.SENSEI_DPR || 1, mobile });   // SENSEI_DPR=2|3: do tren man dpi cao (dien thoai, 4K)
     await this.c.send('Emulation.setTouchEmulationEnabled', { enabled: mobile, maxTouchPoints: mobile ? 5 : 1 });
   }
   async media(giam) {

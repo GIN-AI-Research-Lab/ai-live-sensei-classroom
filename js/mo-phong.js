@@ -328,6 +328,7 @@
     return [V('Sai rồi mày ơi, đọc kỹ lại đề đi. '), V('Đáp án đúng là ' + (m ? m[1].trim() : 'cái kia') + ' vì nó hợp với điểm ngữ pháp của bài này.')];
   };
   const KB_TRA_LOI = () => [V('Câu hỏi hay đấy. Để tao giải thích ngắn gọn cho mày nghe nhé.')];
+  const KB_KET = () => [V('Thế là xong bài hôm nay, bạn theo kịp hết rồi đấy. '), V('Tối nay thử tự nhớ lại vài từ vừa học nhé. '), V('Bài sau còn vui hơn nữa. Hẹn gặp lại bạn!')];
   const KB_MIC = () => [V('Tao nghe rồi. Câu này dễ thôi, để tao giảng lại một lần cho mày.')];
 
   // ------------------------------------------------------------------ mo bai / cau noi MC / cau chem
@@ -599,6 +600,7 @@
       ];
     } else if (loai === 'noi-tiep') kb = KB_NOI_TIEP;
     else if (loai === 'cham') kb = () => KB_CHAM(text);
+    else if (loai === 'ket-bai') kb = KB_KET;
     else if (loai === 'mic') kb = KB_MIC;
     else kb = KB_TRA_LOI;
 
@@ -818,6 +820,7 @@
 
   function phanLoai(text) {
     const t = String(text || '');
+    if (/\nKẾT BÀI — /.test(t)) return 'ket-bai';
     if (/^\s*\[(LỚP|HỌC TIẾP)/.test(t)) return 'giang';
     if (/^\s*Sensei ơi, em chưa nghe rõ/.test(t)) return 'noi-tiep';
     if (/^\s*\[CHẤM BÀI/.test(t)) return 'cham';

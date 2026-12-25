@@ -195,7 +195,7 @@
   class VoiceActorPool {
     constructor({ apiKey, model }) {
       this.apiKey = apiKey;
-      this.model = model || (window.SENSEI_MODELS && SENSEI_MODELS.actor) || 'models/gemini-3.8-live';
+      this.model = model || (window.SENSEI_MODELS && SENSEI_MODELS.actor) || 'models/gemini-4-live';
       this.actors = new Map();
     }
 
