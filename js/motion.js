@@ -3743,7 +3743,7 @@
     if (!tiep) henThe(() => hienTheXong(o, w), Math.max(300, nenMs + 20));
     else if (tiep.isChapterStart) {
       // duyet r2: the chuong thay duoc ~1.3-1.4 s (lat som, gan het khoang nghi 1600 ms)
-      lat = Math.max(Math.min(160, (o.gapMs || 1600) * 0.1), nenMs + 20);
+      lat = Math.max(Math.min(160, (o.gapMs || 1600) * 0.1), nenMs + 20, Number(o.giuMs) || 0);   // giuMs: con dang doc canh cuoi cua phan truoc
       henThe(() => hienTheChuong(o, w), lat);
     }
     // T8: dung truoc canh nhip ke tiep trong khoang nghi — sau khi nen / lat the chuong da xong chuyen dong,

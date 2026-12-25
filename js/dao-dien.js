@@ -165,6 +165,18 @@
 
   const bat = () => !!(window.SenseiCheDo && window.SenseiCheDo.muon && window.SenseiCheDo.muon() === 'ai');
 
+  // ---- Nhip hoc: nguoi hoc phai kip DOC cai vua hien truoc khi man hinh doi
+  /** ms de doc xong mot doan (nguoi dang hoc): chu Nhat doc cham hon chu Viet */
+  function docMat(chu) {
+    const s = String(chu || ''), jp = (s.match(/[぀-ヿ一-鿿々]/g) || []).length;
+    return 700 + jp * 130 + (s.length - jp) * 45;
+  }
+  /** Nghi sau mot cau thoai (nghe tron doan): du doc ca cau Nhat lan nghia, tru thoi gian da nghe */
+  function nghiThoai(line, daMs) {
+    const can = docMat(chuCau(line && line.tokens)) + docMat(line && line.meaningVi);
+    return Math.max(900, Math.min(4200, can - (daMs || 0)));
+  }
+
   /** Doan them vao cuoi loi dan cua moi muc */
   function loiDan(beat, bai, moBai) {
     const ds = khoi(beat);
@@ -189,6 +201,8 @@ ${ds.map((x) => `- ${x.id} = ${x.chu.length > 90 ? x.chu.slice(0, 88) + '…' : 
     bat, buoi, khoi,
     baiSau: () => '',   /* app.js gan: ten bai ke tiep cung cap (canh ket bai) */
     loiDan, goiY, hopKhoi, docDuoc, ghiBoCuc, coAnh,
+    docMat, nghiThoai,
+    khoangNghi: () => 0,   /* ai.js gan: ms con can de doc xong canh dang hien */
     doiBuoi: () => { kieu = null; },
     laCongCu: (ten) => ten === 'dung_canh',
   };

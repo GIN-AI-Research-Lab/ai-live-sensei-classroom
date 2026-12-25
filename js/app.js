@@ -2321,7 +2321,10 @@ Khích lệ học viên tự bấm chọn trên màn hình.${common}`;
     clearTimeout(choHocVien.hen);
     // Sensei dang cham bai thanh tieng -> doi cham xong (ketThucChenNgang goi lai)
     if (senseiChenNgang) { SK()?.datDemTiep(null); return; }
-    const ms = msCoDinh || Math.max(2500, Math.min(8000, 40 * (choHocVien.soChu || 0)));
+    let ms = msCoDinh || Math.max(2500, Math.min(8000, 40 * (choHocVien.soChu || 0)));
+    // Che do AI dao dien: nhip cham hon — du doc het loi giai (tinh ca luc nghe Sensei cham); nut "Tiếp tục" van sang ngay
+    if (!choHocVien.luc) choHocVien.luc = performance.now();
+    if (window.SenseiDaoDien?.bat()) ms = Math.max(msCoDinh ? 3000 : 4000, Math.min(11000, 1500 + 60 * (choHocVien.soChu || 0) - (performance.now() - choHocVien.luc)));
     SK()?.datDemTiep(ms);
     choHocVien.hen = setTimeout(tiepSauCho, ms);
   }
@@ -2380,11 +2383,17 @@ Khích lệ học viên tự bấm chọn trên màn hình.${common}`;
     xetLaiSauDungTayTimer = setTimeout(xet, 300);
   }
 
-  function scheduleAutoNextStep() {
+  function scheduleAutoNextStep(daDoi) {
     cancelStepTransition();
 
     const nextIdx = currentLectureStepIndex + 1;
+    // Che do AI dao dien: giu canh cuoi cua muc du lau de doc xong cai vua hien (js/che-do/ai.js khoangNghi)
+    const giu = SK() && window.SenseiDaoDien?.bat() ? Math.round(SenseiDaoDien.khoangNghi?.() || 0) : 0;
     if (nextIdx >= currentLectureSteps.length) {
+      if (giu > 300 && daDoi !== true) {
+        autoStepTransitionTimer = setTimeout(() => { autoStepTransitionTimer = null; if (lectureState === 'PLAYING') scheduleAutoNextStep(true); }, giu);
+        return;
+      }
       const sk = SK();
       if (sk && window.SenseiDaoDien?.bat() && geminiClient.isConnected && maKetBai !== maNhip) { ketBaiCoLoi(sk); return; }
       if (sk) {
@@ -2408,11 +2417,12 @@ Khích lệ học viên tự bấm chọn trên màn hình.${common}`;
     // KHONG hien nut "Tiếp theo" trong khoang nghi nay: no chi hien 0.7-1.6s
     // (bam khong kip), lai lam nut Tam dung nhay qua lai / xuong dong moi nhip.
     // Nhịp nhỏ nên đệm ngắn; sang chương mới thì nghỉ lâu hơn một chút
-    const gap = next.isChapterStart ? 1600 : 700;
+    const gap = next.isChapterStart ? 1600 + giu : Math.max(700, giu);
     // San khau: giu khung cuoi cua nhip trong khoang nghi; sang chuong moi thi hien the chuong
     SK()?.khiHetNhip({
       tiep: next,
       gapMs: gap,
+      giuMs: giu,
       cacNhipChuongTiep: next.isChapterStart ? currentLectureSteps.filter(b => b.chapter === next.chapter) : null,
     });
     autoStepTransitionTimer = setTimeout(() => {
@@ -4083,12 +4093,15 @@ Mặt mèo tự đổi sang ${matCham} lúc bắt đầu nói — không cần g
       lastToolFocusAt = Date.now();
       slideEngine.focusItem(line.id, 'reading_focus');
       SK()?.khiDongThoai(line, i);   // san khau: bong thoai i vao luong, karaoke theo clip
+      const luc = performance.now();
       const played = await playDialogueLine(line);
       if (lectureState === 'PLAYING' && currentLectureStepIndex === stepIndex) SK()?.khiXongDong(line.id);
       if (!played) return false;
 
       // Nhịp nghỉ ngắn giữa hai lượt thoại cho giống đối đáp thật
-      await new Promise(r => setTimeout(r, 320));
+      // (che do AI dao dien chi hien mot cau mot luc: nghi du de doc xong cau + nghia roi moi thay cau khac)
+      const dd = window.SenseiDaoDien;
+      await new Promise(r => setTimeout(r, dd?.bat() && dd.nghiThoai ? dd.nghiThoai(line, performance.now() - luc) : 320));
     }
     return true;
     } finally { imSensei = false; }
