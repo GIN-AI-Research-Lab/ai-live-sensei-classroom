@@ -7,7 +7,7 @@
   'use strict';
   const q = location.search;
   if (!/^https?:$/.test(location.protocol) || (/[?&]moPhong\b/i.test(q) && !/[?&]banMoi\b/i.test(q)) || !window.fetch) return;
-  const TEP = ['js/app.js', 'js/motion.js', 'js/dao-dien.js', 'js/gemini-live.js', 'js/che-do/che-do.js', 'js/che-do/ai.js', 'css/styles.css'];
+  const TEP = ['js/app.js', 'js/motion.js', 'js/dao-dien.js', 'js/gemini-live.js', 'js/hoi-bai.js', 'js/che-do/che-do.js', 'js/che-do/ai.js', 'css/styles.css'];
   const GIAN = 5 * 60000;
   let goc = null, lan = 0, coMoi = false, boQua = false, dong = null;
   const dau = (u) => fetch(u, { method: 'HEAD', cache: 'no-cache' }).then((r) => (r.ok ? r.headers.get('etag') || r.headers.get('last-modified') || '' : ''), () => '');

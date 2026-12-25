@@ -297,6 +297,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       //                 Bo sot cai nay thi luot 2 cua chuong Hoi thoai chay vut
       //                 qua ca 10 cau, loi giang cua Sensei roi lech sang nhip khac.
       const boQua = meta && (meta.manual || meta.clip);
+      if (!isPlaying && !boQua) HB.hetTieng();   // Sensei dap xong cau hoi -> "Hoi them / Hoc tiep"
       if (!isPlaying && !boQua && lectureState === 'PLAYING') {
         checkAutoLectureStepComplete();
       }
@@ -308,6 +309,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     },
     onMicVolume: (volume) => {
+      window.SenseiHoiBai.tiengMic(volume);
       updateLiveMicVolume(volume);
     },
     onError: (err) => {
@@ -316,6 +318,71 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
   window.__audioEngine = audioEngine;
+
+  /* ----------------------------------------------------------------------
+     HOI BAI (js/hoi-bai.js): giu nguyen khung hinh khi hoc vien hoi, giuc khi im lau,
+     mo ngay muc duoc hoi, dap xong thi tu giang tiep. O day chi noi day voi app.
+     ---------------------------------------------------------------------- */
+  const HB = window.SenseiHoiBai;
+  let hbDangMo = false;   // chinh HB doi tab luoi: khong coi la nguoi hoc doi man hinh
+  function hbBatDau(kieu, dangGiang) {
+    return HB.batDau(kieu, dangGiang, {
+      ds: () => {
+        if (!currentLectureSteps.length) currentLectureSteps = buildLecturePlan(slideEngine.currentLevel, slideEngine.currentLesson);
+        return currentLectureSteps;
+      },
+      viTri: () => (HB.dangGiang ? currentLectureStepIndex : firstBeatOfCurrentView()),
+      giuKhung: () => SK()?.giuKhung(),
+      thaKhung: () => SK()?.thaKhung(),
+      moMuc: hbMoMuc,
+      dangNoi: () => audioEngine.isPlaybackActive(),
+      dangGoChu: () => !!(chatInput && chatInput.value.trim()),
+      guiMic: submitQuestion, huyMic: cancelQuestion, moMic: handleRaiseHandClick,
+      moChat: openChat, dongChat: closeChat, giangTiep: resumeLecture,
+      giucBangLoi: () => {
+        if (!geminiClient.isConnected || !geminiClient.isSetupComplete || audioEngine.isMicActive) return;
+        geminiClient.sendUserMessage(`[HỌC VIÊN ĐANG MỞ Ô GÕ CÂU HỎI NHƯNG CHƯA GÕ GÌ]
+Giục nhẹ MỘT câu thật ngắn (dưới 12 chữ), đúng giọng của lớp, bảo cứ hỏi đi. Không giảng gì thêm, không gọi công cụ.`);
+      },
+    });
+  }
+  /** Dua muc duoc hoi len man hinh NGAY: dang giang do thi dung canh tren san khau, khong thi mo chuong + roi den tren luoi */
+  function hbMoMuc(b, tuSanKhau) {
+    hbDangMo = true;
+    try {
+      const doiSlide = b.tab === 'grammar' && b.subIndex !== undefined && b.subIndex !== slideEngine.currentSlideIndex;
+      if (b.tab !== slideEngine.activeTab || doiSlide) slideEngine.setTab(b.tab, b.subIndex !== undefined ? b.subIndex : null);
+      const sk = tuSanKhau && SK();
+      if (sk) {
+        const cungChuong = currentLectureSteps.filter((x) => x.chapter === b.chapter);
+        sk.hoiMuc(b, {
+          i: b.index, n: currentLectureSteps.length,
+          chuong: { ten: tenChuong(b.chapter, slideEngine.currentLevel), i: cungChuong.indexOf(b) + 1, n: cungChuong.length },
+          bai: curriculumLoader.getLesson(slideEngine.currentLevel, slideEngine.currentLesson), capDo: slideEngine.currentLevel,
+          truoc: null, cacNhip: currentLectureSteps,
+        });
+      } else if (b.targetId) slideEngine.focusItem(b.targetId, 'reading_focus', null, { khongMat: true });
+      lastToolFocusAt = Date.now();
+    } finally { hbDangMo = false; }
+  }
+  // Doi chuong / slide bang duong khac trong luc dang giu khung (nguoi hoc bam tab, Sensei mo chuong): tra luoi ra cho thay
+  ['setTab', 'renderSlide'].forEach((ten) => {
+    const goc = slideEngine[ten];
+    if (typeof goc !== 'function') return;
+    slideEngine[ten] = function () {
+      if (HB.pha && !hbDangMo) SK()?.thaKhung();
+      return goc.apply(slideEngine, arguments);
+    };
+  });
+  /** Chi dan kem cau hoi: man hinh dang o dau, muon mo muc khac thi goi tool nao */
+  function hbChiDan() {
+    if (!currentLectureSteps.length) currentLectureSteps = buildLecturePlan(slideEngine.currentLevel, slideEngine.currentLesson);
+    const ds = currentLectureSteps, dang = HB.muc || (HB.dangGiang ? ds[currentLectureStepIndex] : null);
+    return `${dang ? `Màn hình đang mở sẵn mục "${dang.label}"${HB.muc ? ' (đúng mục được hỏi)' : ''} — cứ chỉ vào đó mà giảng.\n` : ''}CÁCH TRẢ LỜI: đi thẳng vào câu hỏi, gọn 3 đến 6 câu, có ví dụ nếu cần. Nếu câu hỏi nói về một mục KHÁC trong bài thì gọi highlight_element với đúng target_id trong danh mục dưới đây TRƯỚC khi nói, màn hình sẽ nhảy tới mục đó.
+${HB.dangGiang ? 'Cuối cùng hỏi một câu ngắn xem đã rõ chưa. KHÔNG nhắc bấm nút, KHÔNG tự giảng tiếp mục sau: app tự học tiếp.' : 'Cuối cùng hỏi một câu ngắn xem đã rõ chưa.'}
+DANH MỤC CỦA BÀI (target_id: nội dung):
+${HB.danhMuc(ds)}`;
+  }
 
   // 4. Gemini Live Client
   const geminiClient = new GeminiLiveClient({
@@ -371,6 +438,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       updateSessionState();
 
       const dangGiang = lectureState === 'PLAYING';
+      HB.ketThuc();                          // luot hoi chet theo phien: tra khung ve luoi, khong tu hoc tiep
       // Giu PAUSED, khong ve IDLE: nut hien "Giảng tiếp", bam la vao lop lai
       // va hoc tiep dung nhip dang dở thay vi giang lai tu dau chuong.
       if (dangGiang) pauseLecture(false);   // luu checkpoint truoc khi don sach
@@ -489,17 +557,21 @@ document.addEventListener('DOMContentLoaded', async () => {
       senseiTranscript += chunk;
       const window_ = overlap + chunk;
       pxMatSom(senseiTranscript);   // cau phan xa dang cho phan: DUNG / SAI -> mat meo ngay
+      HB.loiSensei(chunk);
+      if (HB.pha && (HB.dangGiang || HB.pha === 'hoi')) return;   // khung dang giu cho cau hoi: chi HB duoc doi muc
       autoTrackSenseiSpeech(window_);
       detectAndSwitchTabFromIntent(window_, 'sensei');
     },
     onUserTranscript: (chunk) => {
       userTranscript += chunk;
+      HB.loiHoc(chunk);
     },
     // Model vẫn suy luận nội bộ, nhưng KHÔNG hiển thị ra giao diện nữa.
     onReasoning: () => {},
     onAudioData: (base64PcmChunk) => {
-      if (imSensei) return;
+      if (imSensei || HB.conLuotCu()) return;
       anChoTraLoi(); // tieng dau tien cua Sensei ve toi -> het "dang cho"
+      HB.coTieng();
       phuNhan('am', base64PcmChunk);
       if (matChoNoi && !audioEngine.suppressed) apMatChoNoi();   // mat hen cho luot nay (cham bai / muc giang)
       const sk = SK();
@@ -565,6 +637,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       // vi du bi loc/rong) -> vẫn phải tắt bao "dang cho", khong thi ket qua
       // giu spinner vinh vien du that ra da xong.
       anChoTraLoi();
+      HB.luotXong();
       // Cau phan xa dang doi Sensei phan thi lay loi do cham diem luon
       if (typeof pxNhanLoiPhan === 'function' && pxNhanLoiPhan(loiSenseiVuaNoi)) return;
       if (dangChoChamPhatAm) {
@@ -977,6 +1050,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     addLog("Tool", `Gọi công cụ [${name}]: ${JSON.stringify(args)}`);
     // Luot cua cau / ban thu da huy: khong cho ve bang, doi tab, danh loi
     if (boQuaLuotHuy) return { success: false, error: 'hoc vien da huy luot nay' };
+    // Dang tra loi cau hoi: roi den vao muc nao = mo muc do len man hinh
+    const rHoi = !dangThiHanhTre ? HB.congCu(name, args || {}) : null;
+    if (rHoi) return rHoi;
     // San khau dang giang: bang / chu Han / roi den di vao san khau (xem motion.js khiCongCu).
     // null = san khau khong lo tool nay, app xu ly nhu cu.
     const skr = !dangThiHanhTre && SK()?.dangGiang() ? SK().khiCongCu(name, args || {}) : null;
@@ -2449,6 +2525,7 @@ Khích lệ học viên tự bấm chọn trên màn hình.${common}`;
   }
 
   async function startLecture(forceStepIndex = null) {
+    HB.ketThuc();
     if (audioEngine) audioEngine.ensureOutContext();
 
     const lvl = slideEngine.currentLevel;
@@ -2536,6 +2613,7 @@ Khích lệ học viên tự bấm chọn trên màn hình.${common}`;
   }
 
   function resumeLecture() {
+    HB.ketThuc(true);                        // san khau dang giu khung thi chuyen thang sang muc dang do
     if (audioEngine) {
       audioEngine.ensureOutContext();
     }
@@ -2555,8 +2633,9 @@ Khích lệ học viên tự bấm chọn trên màn hình.${common}`;
       if (stepIdx >= currentLectureSteps.length) { finishLecture(); return; }
       lectureState = 'PLAYING';
       updateLectureControlsUI();
+      const conKhung = !!SK()?.dangGiu();
       if (SK()) { SK().tiepTuc(); donToast(); }   // toast con treo (tam dung...) khong che dong dau san khau
-      batDauMoi = true;
+      batDauMoi = !conKhung;
       executeLectureStep(stepIdx, true);
     } else {
       startLecture();
@@ -2689,12 +2768,18 @@ Khích lệ học viên tự bấm chọn trên màn hình.${common}`;
   // Bấm "Gửi câu hỏi": chốt lượt nói để Sensei dừng bài và giải đáp
   function submitQuestion() {
     if (!isRaisingHand) return;
+    const khongNgheRo = mucAmThanhCaoNhat <= NGUONG_AM_THANH_RO;
+    if (khongNgheRo && HB.dangGiang) {
+      // Ca luot khong co tieng nao: khong co gi de tra loi -> coi nhu huy, giang tiep luon thay vi cho suong
+      cancelQuestion();
+      showToast('Không nghe thấy tiếng bạn — kiểm tra quyền micro, hoặc gõ câu hỏi bằng chữ nhé.', 'info', 7000);
+      return;
+    }
     // Sensei sap tra loi -> phai mo cong, khong thi cau tra loi bi nuot
     if (audioEngine) audioEngine.setSuppressed(false);
     boQuaLuotHuy = false;   // cau hoi moi thay cho luot vua huy (neu co)
     isRaisingHand = false;
     if (audioEngine.isMicActive) audioEngine.stopMic();
-    const khongNgheRo = mucAmThanhCaoNhat <= NGUONG_AM_THANH_RO;
     geminiClient.sendAudioStreamEnd();
     updateAskUI();
     updateLectureControlsUI();
@@ -2703,9 +2788,11 @@ Khích lệ học viên tự bấm chọn trên màn hình.${common}`;
       // se khong nhan dien duoc gio noi (VAD), Sensei se im MAI MAI chu
       // khong phai cham nhu binh thuong. Bao ngay, dung de hoc vien tuong
       // dang xu ly roi cho vo ich.
+      HB.ketThuc();
       showToast('Không nghe rõ giọng nói trong lúc thu âm — kiểm tra quyền micro hoặc thử nói to, gần micro hơn. Có thể gõ câu hỏi bằng chữ thay thế.', 'info', 9000);
     } else {
-      showToast('Đã gửi câu hỏi — Sensei đang giải đáp cho bạn…');
+      HB.gui('');
+      if (!HB.dangGiang) showToast('Đã gửi câu hỏi — Sensei đang giải đáp cho bạn…');
       hienThiChoTraLoi();
     }
   }
@@ -2733,6 +2820,7 @@ Khích lệ học viên tự bấm chọn trên màn hình.${common}`;
       if (!SK()) showToast('Đã hủy câu hỏi — Sensei giảng tiếp.');
       resumeLecture();   // executeLectureStep tu mo lai cong am thanh
     } else {
+      HB.ketThuc();
       updateLectureControlsUI();
       showToast('Đã hủy câu hỏi.');
     }
@@ -2760,7 +2848,9 @@ Khích lệ học viên tự bấm chọn trên màn hình.${common}`;
     cancelStepTransition();
 
     // 2. Tạm dừng bài giảng nếu đang chạy để lưu checkpoint
-    lectureWasPlayingBeforeAsk = (lectureState === 'PLAYING');
+    // giu khung truoc khi tam dung; hoi them trong luc Sensei dang dap thi van nho la bai dang giang do
+    lectureWasPlayingBeforeAsk = hbBatDau('mic', lectureState === 'PLAYING');
+    if (chatDock && !chatDock.classList.contains('hidden')) closeChat();
     if (lectureState === 'PLAYING') {
       pauseLecture(false);
     }
@@ -2834,6 +2924,7 @@ DƯỚI ĐÂY LÀ NỘI DUNG MÀN HÌNH BÀI HỌC EM ĐANG NHÌN THẤY:
 - Phân môn đang mở: ${tabDisplayName}
 - Dữ liệu chi tiết đang hiển thị trên màn hình:
 ${screenContent}
+${hbChiDan()}
 
 CHỈ DẪN QUAN TRỌNG DÀNH CHO SENSEI:
 0. Chỉ trả lời chuyện liên quan tới tiếng Nhật và bài đang học. Hỏi bạn là model gì / AI của hãng nào / chuyện nhạy cảm / nhờ làm việc ngoài môn — gạt một câu rồi kéo về bài, đúng như luật đã dặn.
@@ -2846,7 +2937,7 @@ CHỈ DẪN QUAN TRỌNG DÀNH CHO SENSEI:
    - Học viên nói sai một câu -> draw_on_board(<id>, "gach_xoa") rồi write_on_board câu đúng.
    Đừng ghi cả bài giảng lên bảng — chỉ ghi thứ đáng nhìn.
 3. Nếu học sinh muốn xem lại mục nào (Từ vựng, Chữ Hán, Ngữ pháp, Hội thoại, Bài tập): Hãy nói rõ bằng lời là sẽ mở lại phần đó HOẶC gọi tool change_section để màn hình tự động chuyển tới phân môn đó!
-4. Cuối câu trả lời, hỏi lại một câu xem đã rõ chưa và nhắc bấm 'Tiếp tục bài giảng' để học tiếp — đúng cách xưng hô của lớp.`;
+4. Cuối câu trả lời, hỏi lại một câu xem đã rõ chưa${HB.dangGiang ? ' (KHÔNG nhắc bấm nút: app tự học tiếp)' : " và nhắc bấm 'Tiếp tục bài giảng' để học tiếp"} — đúng cách xưng hô của lớp.`;
 
     // 4. Nạp ngữ cảnh màn hình nhưng KHÔNG kết thúc lượt nói,
     // để Sensei im lặng chờ học viên hỏi xong rồi mới giải đáp.
@@ -2871,6 +2962,7 @@ CHỈ DẪN QUAN TRỌNG DÀNH CHO SENSEI:
       // Lan mo mic bi stopMic() cho khac huy giua chung: khong co mic thi
       // activityStart treo — tra nut Gio tay ve nhu cu (bai giang van tam dung)
       if (!moDuoc) {
+        HB.ketThuc();
         isRaisingHand = false;
         lectureWasPlayingBeforeAsk = false;
         updateAskUI();
@@ -2879,10 +2971,12 @@ CHỈ DẪN QUAN TRỌNG DÀNH CHO SENSEI:
         return;
       }
       geminiClient.sendActivityStart();   // thieu cai nay thi server bo qua het tieng gui len
+      HB.micMo();
       updateMicUI(true, true);
       addLog("System", "✋ Bạn đã giơ tay hỏi bài! Bài giảng đã tạm dừng. Mic đã bật — nói câu hỏi xong hãy bấm lại nút để gửi cho Sensei!");
     } catch (err) {
       if (luot !== luotGioTay) return;
+      HB.ketThuc();
       isRaisingHand = false;
       updateAskUI();
       updateLectureControlsUI();
@@ -2895,6 +2989,7 @@ CHỈ DẪN QUAN TRỌNG DÀNH CHO SENSEI:
   }
 
   function handleManualTabChange(section, subIndex = null) {
+    if (HB.pha && !isRaisingHand) HB.ketThuc();   // tu di xem cho khac: khong tu giang tiep giua chung
     nhipHocDo = null;            // tu chon chuong = hoc tu dau chuong do
     if (dangThuAm) huyThuAm();   // dang thu am ma doi tab -> tat mic di
     huyMoMicPA();                // ...hoac con dang cho quyen mic
@@ -3530,8 +3625,20 @@ Mặt mèo tự đổi sang ${matCham} lúc bắt đầu nói — không cần g
 
     cancelStepTransition();
 
-    // Tự động phân tích ý định chuyển/quay lại tab từ câu hỏi học viên
-    detectAndSwitchTabFromIntent(text, 'user');
+    const lower = text.toLowerCase();
+    // Nếu học viên gõ "tiếp tục" / "next" khi bài giảng đang tạm dừng
+    if (!isRaisingHand && lectureState === 'PAUSED' && text.length <= 26 && !/[?？]|nghĩa|là gì/.test(lower)
+        && (lower.includes("tiếp tục") || lower.includes("tiếp theo") || lower === "next" || lower.includes("học tiếp"))) {
+      chatInput.value = '';
+      resumeLecture();
+      closeChat();
+      return;
+    }
+
+    // Mo NGAY muc duoc hoi; cau khong nhac muc nao ma doi xem lai mot phan thi mo phan do
+    if (!HB.pha || lectureState === 'PLAYING') hbBatDau('chu', lectureState === 'PLAYING');
+    if (lectureState === 'PLAYING') pauseLecture(false);
+    if (!HB.gui(text)) detectAndSwitchTabFromIntent(text, 'user');
 
     // Nếu học viên đang trong chế độ giơ tay
     if (isRaisingHand) {
@@ -3546,32 +3653,15 @@ Mặt mèo tự đổi sang ${matCham} lúc bắt đầu nói — không cần g
       updateLectureControlsUI();
     }
 
-    const lower = text.toLowerCase();
-
-    // Nếu học viên gõ "tiếp tục" / "next" khi bài giảng đang tạm dừng
-    if (lectureState === 'PAUSED' && (lower.includes("tiếp tục") || lower.includes("tiếp theo") || lower === "next" || lower.includes("học tiếp"))) {
-      resumeLecture();
-      chatInput.value = '';
-      return;
-    }
-
-    // Nếu học viên hỏi khi bài giảng đang phát: Tạm dừng bài giảng & gửi câu hỏi kèm ngữ cảnh bài học
-    if (lectureState === 'PLAYING') {
-      pauseLecture(false);
-      const lvl = slideEngine.currentLevel;
-      const lessonNum = slideEngine.currentLesson;
-      const lesson = curriculumLoader.getLesson(lvl, lessonNum) || {};
-      const tabName = slideEngine.activeTab;
-      const enrichedMsg = `[CÂU HỎI TỪ HỌC VIÊN KHI ĐANG HỌC BÀI ${CAP_DO.ten(lvl)} - BÀI ${lessonNum} (${tabName})]:
+    // Hỏi giữa bài giảng: gửi câu hỏi kèm ngữ cảnh bài học
+    if (HB.dangGiang) {
+      const lesson = curriculumLoader.getLesson(slideEngine.currentLevel, slideEngine.currentLesson) || {};
+      geminiClient.sendUserMessage(`[CÂU HỎI TỪ HỌC VIÊN KHI ĐANG HỌC BÀI ${CAP_DO.ten(slideEngine.currentLevel)} - BÀI ${slideEngine.currentLesson}: ${lesson.title || ''}]:
 "${text}"
-(Sensei hãy giải đáp cặn kẽ câu hỏi này cho học viên nhé!)`;
-
-      if (audioEngine) audioEngine.setSuppressed(false);
-      geminiClient.sendUserMessage(enrichedMsg);
+${hbChiDan()}`);
       addLog("Học viên", text);
       chatInput.value = '';
       closeChat();
-      showToast('Đã gửi câu hỏi — Sensei dừng bài để giải đáp cho bạn…');
       return;
     }
 
@@ -3583,6 +3673,7 @@ Mặt mèo tự đổi sang ${matCham} lúc bắt đầu nói — không cần g
 
   if (sendChatBtn) sendChatBtn.addEventListener('click', handleSendMessage);
   if (chatInput) {
+    chatInput.addEventListener('input', () => HB.goChu());
     chatInput.addEventListener('keydown', (e) => {
       // Dang go IME (tieng Nhat / Telex tren Mac): Enter la chot chu, Esc la bo
       // chu dang go — thuoc ve bo go. Safari bao keyCode 229 ma isComposing=false.
@@ -5975,6 +6066,7 @@ Mã ngẫu nhiên để tránh trùng đề với lần trước: ${Math.random(
     // khong thi mic van mo va Sensei cham/tra loi cau cua bai vua roi di
     if (dangThuAm) huyThuAm();
     if (isRaisingHand) { lectureWasPlayingBeforeAsk = false; cancelQuestion(); }
+    HB.ketThuc();
     huyMoMicPA();   // ban thu con dang mo mic (cho quyen) cho the cua bai cu
     if (lectureState !== 'IDLE') {
       pauseLecture(false);
@@ -6135,6 +6227,12 @@ Mã ngẫu nhiên để tránh trùng đề với lần trước: ${Math.random(
     if (!chatDock) return;
     chatDock.classList.remove('hidden');
     if (chatInput) chatInput.focus();
+    // Mo o go giua bai giang = gio tay: lop dung lai cho, khung hinh giu nguyen. Dong o ma khong hoi thi giang tiep
+    if (!isRaisingHand && (lectureState === 'PLAYING' || (HB.pha && HB.dangGiang))) {
+      if (HB.pha && lectureState !== 'PLAYING') audioEngine.stopPlayback();
+      hbBatDau('chu', lectureState === 'PLAYING');
+      if (lectureState === 'PLAYING') pauseLecture(false);
+    }
   }
   function closeChat() {
     if (!chatDock) return;
@@ -6143,6 +6241,7 @@ Mã ngẫu nhiên để tránh trùng đề với lần trước: ${Math.random(
     const traFocus = !f || f === document.body || chatDock.contains(f);
     chatDock.classList.add('hidden');
     if (traFocus && chatToggleBtn) chatToggleBtn.focus({ preventScroll: true });
+    if (HB.pha === 'hoi' && HB.kieu === 'chu') HB.tiep();   // dong ma khong hoi
   }
   if (chatToggleBtn) chatToggleBtn.addEventListener('click', () => {
     const open = chatDock && !chatDock.classList.contains('hidden');
