@@ -795,6 +795,12 @@
     this.ctl = {
       el: this.img, nhanVat: this.nhanVat, lineId: this.lineId,
       go: function () { self.go(); },
+      /** Khung anh vua doi cho / co giua luc dang noi: dat lai canvas va ve ngay (khong de trong mot khung hinh) */
+      khop: function () {
+        if (!self.hoat || !choi) return;
+        self.dat(); self._sigVe = null;
+        self.ve(choi.ctx ? gioNghe(choi.ctx) - choi.t0 : performance.now() / 1000 - choi.t0, choi, 0.016, performance.now() / 1000);
+      },
       dangNoi: function () { return self.hoat; },
     };
   }
@@ -819,9 +825,10 @@
     cv.style.transformOrigin = cs.transformOrigin;
     cv.style.borderRadius = cs.borderRadius;
     this.fit = cs.objectFit || 'fill';
-    var r = cv.getBoundingClientRect(), k = im.offsetWidth ? r.width / im.offsetWidth : 1;
-    var dpr = Math.min(g.devicePixelRatio || 1, 1.5);   // chan dung ve lai moi khung: DPR 2 -> 1.5 cat ~44% pixel ma mat thuong khong nhan ra
-    var bw = Math.round(kep(im.offsetWidth * k * dpr, 48, 1000)), bh = Math.round(kep(im.offsetHeight * k * dpr, 48, 1000));
+    var r = cv.getBoundingClientRect(), k = Math.max(im.offsetWidth ? r.width / im.offsetWidth : 1, this.cfg.kMin || 0);   // kMin: chan dung dang phong to dan, ve san o co cuoi cho net
+    // Net theo man den tran ~600 px (chan dung tren dien thoai 3x); chan dung lon hon (may tinh) thi 1,5x la du, do ton ve lai moi khung
+    var rong = im.offsetWidth * k, dpr = Math.min(g.devicePixelRatio || 1, Math.max(1.5, 600 / Math.max(1, rong)));
+    var bw = Math.round(kep(rong * dpr, 48, 1000)), bh = Math.round(kep(im.offsetHeight * k * dpr, 48, 1000));
     if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
     this.k = k;
   };
@@ -1119,7 +1126,7 @@
   API.gan = function (el, opt) {
     chenCss();
     var a = new Avatar(el, opt);
-    if (!a.img) return { go: function () {}, dangNoi: function () { return false; } };
+    if (!a.img) return { go: function () {}, khop: function () {}, dangNoi: function () { return false; } };
     DS.push(a);
     napRig();
     return a.ctl;

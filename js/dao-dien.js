@@ -88,15 +88,9 @@
     return y.length <= 3 ? y : [...y.slice(0, 2), y.slice(2).join(' ')];
   };
   /** [{ id, loai, chu, ... }] — loai quyet dinh cach ve (js/che-do/ai.js); chu = noi dung bao cho AI */
-  function khoi(beat, bai, moBai) {
+  function khoi(beat) {
     const d = beat.data || {}, ra = [];
     const them = (id, loai, chu, o) => { if (chu) ra.push({ id, loai, chu: String(chu), ...o }); };
-    if (moBai) {
-      const [ten, ...mau] = String((bai && bai.title) || '').replace(/^Bài \d+:\s*/, '').split(' — ');
-      them('ten_bai', 'tieu-de', ten);
-      them('mau_bai', 'jp', mau.join(' — '), { nhan: 'Mẫu câu hôm nay' });
-      if (bai && bai.sceneImageUrl) them('tranh_bai', 'anh', 'tranh minh họa cả bài', { src: bai.sceneImageUrl });
-    }
     switch (beat.kind) {
       case 'vocab':
         them('tu', 'tu', d.kanji || d.word, { doc: d.furigana });
@@ -145,15 +139,15 @@
 
   /** Doan them vao cuoi loi dan cua moi muc */
   function loiDan(beat, bai, moBai) {
-    const ds = khoi(beat, bai, moBai);
+    const ds = khoi(beat);
     if (ds.length < 2) return '\n\nMàn hình mục này tự chạy: KHÔNG gọi dung_canh.';
     const k = buoi();
     return `
 
 ĐẠO DIỄN MÀN HÌNH: bạn tự dựng hình cho mục này. Phong cách cả buổi: "${k.ten}" (${k.khi}).
 Các khối có sẵn (id = nội dung):
-${ds.filter((x) => !/_bai$/.test(x.id)).map((x) => `- ${x.id} = ${x.chu.length > 90 ? x.chu.slice(0, 88) + '…' : x.chu}`).join('\n')}
-- Gọi dung_canh ĐÚNG MỘT LẦN ngay đầu lượt, trước khi nói, cho cả hai cảnh của mục này${moBai ? ' (màn chào tên bài đã có sẵn, không cần dựng)' : ''}. Chọn hai bố cục hợp nội dung trong số: ${goiY(coAnh(ds), 4).join(', ')}.
+${ds.map((x) => `- ${x.id} = ${x.chu.length > 90 ? x.chu.slice(0, 88) + '…' : x.chu}`).join('\n')}
+- Gọi dung_canh ĐÚNG MỘT LẦN ngay đầu lượt, trước khi nói, cho cả hai cảnh của mục này${moBai ? ' (màn mở bài đã có sẵn, không cần dựng)' : beat.isChapterStart ? ' (màn dẫn sang phần mới đã có sẵn, không cần dựng)' : ''}. Chọn hai bố cục hợp nội dung trong số: ${goiY(coAnh(ds), 4).join(', ')}.
 - Đổi hiệu ứng, nền, kiểu nhấn mạnh cho hợp ý và khác các mục trước.
 - Sau lệnh đó giảng LIỀN MỘT MẠCH đủ mọi ý của mục, KHÔNG gọi thêm công cụ nào: màn hình tự hiện từng khối và chuyển cảnh theo lời bạn.
 - KHÔNG gọi write_on_board, write_kanji, draw_on_board: nét chữ và công thức màn hình tự vẽ.
@@ -162,7 +156,9 @@ ${ds.filter((x) => !/_bai$/.test(x.id)).map((x) => `- ${x.id} = ${x.chu.length >
 
   window.SenseiDaoDien = {
     BO_CUC, HIEU_UNG, NEN, NHAN, KIEU, KHAI_BAO,
-    bat, buoi, khoi, loiDan, goiY, ghiBoCuc, coAnh,
+    bat, buoi, khoi,
+    baiSau: () => '',   /* app.js gan: ten bai ke tiep cung cap (canh ket bai) */
+    loiDan, goiY, ghiBoCuc, coAnh,
     doiBuoi: () => { kieu = null; },
     laCongCu: (ten) => ten === 'dung_canh',
   };

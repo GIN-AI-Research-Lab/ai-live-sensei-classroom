@@ -182,6 +182,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const KET_BAI_MS = 5000;
   // San khau mo dan ve luoi (motion.js, 160-240 ms) XONG moi cuon xuong Phat am: hai chuyen dong noi tiep
   const KET_BAI_TRE_CUON = 280;
+  let maKetBai = null;            // maNhip da noi loi ket bai (bi cat ngang roi quay lai: chi hien the, khong noi lai)
   let ketBaiDangHen = false;      // the ket bai dang hien, autoStepTransitionTimer = hen finishLecture
   let ketBaiCuonTimer = null;     // finishLecture -> nhay xuong Phat am sau khi san khau mo het
 
@@ -887,6 +888,27 @@ document.addEventListener('DOMContentLoaded', async () => {
   const khoaSacThai = (s) => { const c = khoaMeo(s); return chuanMatMeo(c) || (c === 'chao' || c === 'cui_chao' ? c : null); };
   /** Sac thai cua muc mot nhip giang (vocab / vi du / cau thoai co "emotion") */
   const sacThaiNhip = (beat) => (beat && beat.data && !Array.isArray(beat.data) ? khoaSacThai(beat.data.emotion) : null);
+  // Muc khong ghi san "emotion" (da so): doan theo nghia tieng Viet; khong doan duoc thi cu hai muc doi mot mat hop voi loai nhip.
+  // Bo phan nghia trong ngoac truoc khi so. Thu tu = uu tien.
+  const MAT_NGHIA = [
+    ['xau_ho', /xấu hổ|ngượng|ngại|e thẹn|xin lỗi|\byêu\b|người yêu|bạn trai|bạn gái|kết hôn|cưới/i],
+    ['buon', /buồn|khóc|nước mắt|cô đơn|chia tay|qua đời|chết|đau|ốm|bệnh|nhớ nhà|tiếc/i],
+    ['gian', /giận|tức|ghét|cãi|mắng|ồn|cấm|không được|phạt|trộm|đánh/i],
+    ['that_vong', /thất vọng|thất bại|quên|đánh mất|bị mất|hỏng|muộn|trễ|mệt|chán|trượt|phiền/i],
+    ['ngac_nhien', /ngạc nhiên|bất ngờ|đột nhiên|đắt|khổng lồ|nguy hiểm|động đất|cháy|tai nạn|thật à|thật sao/i],
+    ['vui', /vui|thích|hạnh phúc|chúc|đẹp|ngon|cảm ơn|tuyệt|giỏi|du lịch|lễ hội|quà|sinh nhật|bạn bè|chơi/i],
+    ['suy_nghi', /nghĩ|hiểu|\bhọc|nghiên cứu|tại sao|vì sao|thế nào|câu hỏi|ý kiến|quyết định|khó|kế hoạch|chọn|so sánh/i],
+  ];
+  const MAT_NHIP = { vocab: ['vui', 'ngac_nhien', 'suy_nghi', 'xau_ho'], kanji: ['suy_nghi', 'ngac_nhien', 'vui'], 'grammar-intro': ['suy_nghi'], example: ['vui', 'ngac_nhien', 'suy_nghi'], kaiwa: ['vui', 'suy_nghi'], quiz: ['suy_nghi'] };
+  function matTheoNghia(beat) {
+    const d = beat && beat.data;
+    if (!d || Array.isArray(d)) return null;
+    const nghia = String(d.meaningVi || d.meaning || d.nghia || '').replace(/\([^)]*\)/g, ' ');
+    const trung = beat.kind === 'quiz' || beat.kind === 'grammar-intro' ? null : MAT_NGHIA.find(([, re]) => re.test(nghia));
+    const ds = MAT_NHIP[beat.kind], i = beat.index || 0;
+    const k = trung ? trung[0] : ds && (i % 2 === 0 || ds.length === 1) ? ds[(i >> 1) % ds.length] : null;
+    return k;
+  }
   function henMatKhiNoi(ten) {
     const k = khoaSacThai(ten);
     matChoNoi = k ? { k, luc: Date.now(), nhip: lectureState === 'PLAYING' ? maNhip : null } : null;
@@ -1406,6 +1428,63 @@ Câu dẫn chỉ để chuyển cảnh: KHÔNG giảng trước nội dung nào 
 `;
   }
 
+  /** Ten bai ke tiep cung cap; '' = het cap */
+  function tenBaiSau() {
+    const so = Number(slideEngine.currentLesson) + 1;
+    const b = curriculumLoader.getLessonsForLevel(slideEngine.currentLevel).find(l => Number(l.lessonNumber) === so);
+    return b && b.title ? b.title.split(' — ')[0] : '';
+  }
+  if (window.SenseiDaoDien) SenseiDaoDien.baiSau = tenBaiSau;
+
+  /* Ket bai co loi (che do AI dao dien): canh tong ket cua js/che-do/ai.js + mot luot noi rieng */
+  const KIEU_KET_BAI = [
+    { id: 'dung-ngay', cach: 'gợi ý MỘT việc nhỏ làm được ngay hôm nay với kiến thức vừa học (nói thử một câu với ai, dán một mẩu giấy nhớ…)' },
+    { id: 'tap-phim', cach: 'kết như hết một tập phim: chốt một câu, rồi hé lộ tập sau' },
+    { id: 'thach-do', cach: 'thách học viên tối nay tự nhớ lại một điều vừa học mà không nhìn bài' },
+    { id: 'nhin-lai', cach: 'so sánh lúc mới vào bài và bây giờ: lúc nãy chưa biết gì, giờ đã làm được việc gì' },
+  ];
+  function loiKetBai(lesson, lvl) {
+    const kieu = chonXoay(KIEU_KET_BAI, 'sensei_ketBai_ganDay', 2), tk = demTongKet();
+    const q = currentLectureSteps.filter(b => b.kind === 'quiz' && b.data && b.data.id).map(b => document.getElementById('card-' + b.data.id)).filter(Boolean);
+    const sai = q.filter(c => c.querySelector('.qz-opt.is-wrong')).length, dung = q.filter(c => !c.querySelector('.qz-opt.is-wrong') && c.querySelector('.qz-opt.is-correct')).length;
+    const mau = currentLectureSteps.filter(b => b.kind === 'grammar-intro').map(b => b.data && b.data.title).filter(Boolean).slice(0, 3).join('; ');
+    const sau = tenBaiSau();
+    return `[LỚP ${CAP_DO.ten(lvl)} — ${lesson.title}] [Kết bài]
+KẾT BÀI — đây là lượt nói CUỐI CÙNG của buổi, cả bài đã dạy xong:
+Đã học: ${[tk.tu && tk.tu + ' từ', tk.chu && tk.chu + ' chữ', tk.mau && tk.mau + ' mẫu câu'].filter(Boolean).join(', ')}
+${mau ? `Mẫu câu chính: ${mau}\n` : ''}${dung + sai > 0 ? `Bài tập: đúng ${dung}/${dung + sai} câu\n` : ''}${sau ? `Bài sau: ${sau}\n` : ''}Kiểu kết bài lần này (#${kieu.id}): ${kieu.cach}
+Hãy KẾT BÀI bằng 3–4 câu ngắn tiếng Việt, đúng giọng của bạn: báo đã xong bài và khen đúng mức; nhắc lại MỘT điều đáng nhớ nhất;
+${sau ? 'nhá hàng bài sau một câu; ' : ''}chào tạm biệt. KHÔNG dạy thêm từ hay mẫu câu mới, KHÔNG hỏi lại học viên, KHÔNG gọi công cụ nào.`;
+  }
+  /** Het nhip cuoi: hien canh tong ket, Sensei noi loi ket, noi xong moi dung bai. Mat mang / khong tra loi -> van dung bai dang hoang */
+  function ketBaiCoLoi(sk) {
+    const lesson = slideEngine.getCurrentLesson ? slideEngine.getCurrentLesson() : curriculumLoader.getLesson(slideEngine.currentLevel, slideEngine.currentLesson);
+    huyHenPhu();
+    phu = null;                                   // luot ket khong thuoc muc nao: khong xet phu muc, khong nhac lai
+    maKetBai = maNhip;
+    sk.khiHetNhip({ tiep: null, gapMs: KET_BAI_MS, tongKet: demTongKet() });
+    ketBaiDangHen = true;
+    henMatKhiNoi('vui');
+    geminiClient.sendUserMessage(loiKetBai(lesson, slideEngine.currentLevel));
+    const bd = Date.now(); let noi = 0, lang = 0;
+    const xet = () => {
+      autoStepTransitionTimer = null;
+      if (lectureState !== 'PLAYING') return;
+      const tieng = audioEngine.isPlaybackActive(), gio = Date.now();
+      if (tieng && !noi) { noi = gio; window.SenseiDaoDien?.khiTiengKet?.(); }
+      if (tieng || geminiClient.isTurnActive() || dangChoSensei()) lang = 0; else if (!lang) lang = gio;
+      const xong = !geminiClient.isConnected || (noi && lang && gio - lang > 700) || (!noi && gio - bd > 15000) || gio - bd > 60000;
+      if (!xong) { autoStepTransitionTimer = setTimeout(xet, 200); return; }
+      window.SenseiDaoDien?.khiHetLoiKet?.();
+      autoStepTransitionTimer = setTimeout(() => {
+        autoStepTransitionTimer = null;
+        ketBaiDangHen = false;
+        if (lectureState === 'PLAYING') finishLecture();
+      }, 4000);
+    };
+    autoStepTransitionTimer = setTimeout(xet, 200);
+  }
+
   function loiChem(lesson) {
     const kieu = chonXoay(KIEU_CHEM, 'sensei_chem_ganDay', 2);
     const chuyen = cauChuyenBai(lesson);
@@ -1728,7 +1807,7 @@ Khích lệ học viên tự bấm chọn trên màn hình.${common}`;
       if (isResume) prompt = '[HỌC TIẾP SAU KHI TẠM DỪNG]\n' + prompt;
       // Thoi gian phat giong nhan vat khong duoc tinh vao "Sensei da noi bao lau"
       currentStepStartTime = Date.now();
-      henMatKhiNoi(sacThaiNhip(beat));   // null = xoa mat hen cua nhip truoc
+      henMatKhiNoi(sacThaiNhip(beat) || matTheoNghia(beat));   // null = xoa mat hen cua nhip truoc
       geminiClient.sendUserMessage(prompt);
       maNhipDaGui = ma;
       phuDaGui('gui');
@@ -2307,6 +2386,7 @@ Khích lệ học viên tự bấm chọn trên màn hình.${common}`;
     const nextIdx = currentLectureStepIndex + 1;
     if (nextIdx >= currentLectureSteps.length) {
       const sk = SK();
+      if (sk && window.SenseiDaoDien?.bat() && geminiClient.isConnected && maKetBai !== maNhip) { ketBaiCoLoi(sk); return; }
       if (sk) {
         // Het bai: san khau hien the ket bai (so muc + bai tap dung/sai) KET_BAI_MS roi moi dung
         // (nut tren the -> ketBaiNgay xong som)

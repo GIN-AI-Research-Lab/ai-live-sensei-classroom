@@ -2,6 +2,7 @@
 // chu khong tran o, chu khong qua nho. Kem loc ma la trong ban ghi loi noi va cong cu gia lap.
 //   node tools/kiem_dao_dien.test.mjs [desktop|phone] [phan/so phan] [thu muc anh]     vd: desktop 1/4 — bo cuc cua 1/4 so nhip (~1 phut); chay cac phan song song
 import fs from 'node:fs';
+import { doKhoi } from './che-do/khung/do-dao-dien.mjs';
 import { moChrome, moServer, Trang, donDep, sleep } from './che-do/khung/cdp-lib.mjs';
 const [co = 'desktop', phan = '1/1', ra] = process.argv.slice(2), [PH, SP] = phan.split('/').map(Number);
 const [W, H] = co === 'phone' ? [390, 844] : [1440, 900];
@@ -31,20 +32,7 @@ try {
   kt(await t.ev(`SenseiCheDo.hienTai()`) === 'ai', 'che do ai dang ap');
 
   // ---- bo cuc: do trong trang, 1 lan goi cho moi nhip
-  const DO = `(async()=>{const A=window.__cdAI;let S=A.st;if(!S)return null;const L=document.querySelector('.cd-lop[data-che-do="ai"]'),K=SenseiDaoDien.KIEU.map(x=>x.id),ra=[];let n=0,nho=99;
-    const lop=L.getBoundingClientRect(),goc=L.dataset.kieu;
-    for(const k of K){L.dataset.kieu=k;A.dung('hai_cot');await document.fonts.ready;
-      for(const b0 of Object.keys(SenseiDaoDien.BO_CUC))for(const nguoc of [0,1]){if(!A.st)continue;S=A.st;const id=[...S.khoi.keys()].filter(x=>x!=='ghi_them'&&!/_bai$/.test(x)),b=b0+(nguoc?'~':'');A.dung(b0,nguoc?[id[0],...id.slice(1).reverse()]:id);n++;if(L.querySelectorAll('.ai-khoi:not(.is-roi)').length!==S.hien.length)ra.push('khoi sot '+k+'/'+b+'/x');const m=A.meo(),R=S.hien.map(x=>[x.id,x.el.getBoundingClientRect(),x]);
-        for(const [id,r,x] of R){const bx=k+'/'+b+'/'+id;
-          if(r.left<lop.left-1||r.top<lop.top-1||r.right>lop.right+1||r.bottom>lop.bottom+1)ra.push('tran khung '+bx);
-          if(r.width<40||r.height<20)ra.push('o qua nho '+bx+' '+Math.round(r.width)+'x'+Math.round(r.height));
-          if(m&&r.left-lop.left+r.width>m.x+1&&r.top-lop.top+r.height>m.y+1)ra.push('de meo '+bx);
-          if(x.loai!=='anh'&&!x.coNet){const c=x.el.firstElementChild,q=c.getBoundingClientRect(),f=parseFloat(c.style.fontSize);nho=Math.min(nho,f);
-            if(q.left<r.left-2||q.right>r.right+2||q.top<r.top-2||q.bottom>r.bottom+2||c.scrollWidth>c.clientWidth+6)ra.push('chu tran o '+bx+' sw'+c.scrollWidth+'/'+c.clientWidth+' '+Math.round(q.width)+'x'+Math.round(q.height)+' / '+Math.round(r.width)+'x'+Math.round(r.height));
-            if(f<${co === 'phone' ? 13 : 15})ra.push('chu nho '+bx+' '+f);}}
-        for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const a=R[i][1],c=R[j][1];if(a.left<c.right-1&&c.left<a.right-1&&a.top<c.bottom-1&&c.top<a.bottom-1)ra.push('de nhau '+k+'/'+b+'/'+R[i][0]+'+'+R[j][0]);}
-      }}
-    L.dataset.kieu=goc;return {n,nho,ra,kind:S.nh.kind}})()`;
+  const DO = doKhoi(co);
   const gom = {}; let soCanh = 0, nho = 99;
   for (let i = PH - 1; i < N; i += SP) {
     if (i) { await t.ev(`__lecture.startFrom(${i}).then(()=>1)`); await sleep(500); }
