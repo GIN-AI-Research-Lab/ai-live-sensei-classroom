@@ -228,16 +228,14 @@
   /** Dua cac khoi len bo cuc moi: khoi cu FLIP toi o moi, khoi moi vao theo hieu ung, khoi thua roi san */
   function dung(bc, ids, o = {}) {
     if (!st || !L) return;
-    const ds = gioiHan(ids.filter(duocLo), o.boCu).map((id) => st.khoi.get(id));
+    let ds = gioiHan(ids.filter(duocLo), o.boCu).map((id) => st.khoi.get(id));
     if (!ds.length) return;
-    const [c, ...p] = ds;
     st.canh = ids;                               // ca khoi con doi: noi toi thi len dung thu tu nay
     if (o.hieuUng) st.hieuUng = o.hieuUng;
     st.K = doKhung();
-    const oo = (XEP[bc] || XEP.hai_cot)(st.K, c, p), nhip = st;
+    const nhip = st;
     const cu = new Map(st.hien.map((k) => [k, { r: k.o, f: parseFloat(k.el.firstElementChild.style.fontSize) || 0 }]));
-    st.hien.filter((k) => !ds.includes(k)).forEach((k) => { if (o.ngay) { G.killTweensOf(k.el); k.el.remove(); } else bo(k.el); });
-    ds.forEach((k, i) => {
+    const xep = () => { const oo = (XEP[bc] || XEP.hai_cot)(st.K, ds[0], ds.slice(1)); ds.forEach((k, i) => {
       const r = oo[i], moi = !cu.has(k);
       if (moi) { if (k.el) { G.killTweensOf(k.el); k.el.remove(); } k.daVe = 0; dungKhoi(k); san.appendChild(k.el); }
       k.o = r;
@@ -250,7 +248,17 @@
         k.o = { ...r, y: r.y + (r.h - h) / 2, h };
         k.el.style.top = Math.round(k.o.y) + 'px'; k.el.style.height = Math.round(h) + 'px';
       }
-    });
+    }); };
+    xep();
+    // chu van qua nho (ghi chu dai cua bai kana): bot mot khoi, xep lai cho doc duoc
+    const nho = (k) => k.loai !== 'anh' && !k.coNet && parseFloat(k.el.firstElementChild.style.fontSize) < (st.K.dt ? 13 : 15);
+    while (ds.length > 2 && ds.some(nho)) {
+      const x = ds[o.boCu ? 1 : ds.length - 1];
+      ds = ds.filter((k) => k !== x);
+      if (!cu.has(x)) { G.killTweensOf(x.el); x.el.remove(); }
+      xep();
+    }
+    st.hien.filter((k) => !ds.includes(k)).forEach((k) => { if (o.ngay) { G.killTweensOf(k.el); k.el.remove(); } else bo(k.el); });
     const nv = st.nh.kind === 'kaiwa' && ds.find((k) => k.id === 'nguoi_noi');
     if (nv) ganMieng(nv.el.firstElementChild, st.nh.data);
     // chuyen dong sau khi do xong het (khong xen doc / ghi bo cuc)
