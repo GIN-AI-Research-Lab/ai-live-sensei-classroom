@@ -830,6 +830,8 @@ button:not(:disabled):not(.ctl):not(.ctl-icon):not(.chapter):active { transform:
   .deck-top { padding: 0 12px; gap: 8px; }
   .deck-brand { gap: 8px; }
   .deck-lesson-select { max-width: none; }
+  /* O cap do rong theo cap dang chon ("N5"), khong theo muc dai nhat ("Nhập môn"): nhuong cho cho ten bai */
+  .deck-level-select { field-sizing: content; }
   /* Song am ra khoi hang, nam de len logo (logo thanh dau hieu "Sensei dang noi"):
      im lang thi mo di ma khong con chiem ~50px cua ten bai */
   .deck-top { position: relative; }
@@ -875,6 +877,7 @@ button:not(:disabled):not(.ctl):not(.ctl-icon):not(.chapter):active { transform:
   .deck-actions .ctl > span { display: none; }
   /* Nut chinh: chu ngan theo trang thai (chu day du van o title / trong the span bi an) */
   #autoLectureBtn::after            { content: 'Giảng bài'; }
+  #autoLectureBtn.la-hoc-tiep::after { content: 'Học tiếp'; }
   #autoLectureBtn.ctl-pause::after  { content: 'Dừng'; }
   #autoLectureBtn.ctl-resume::after { content: 'Giảng tiếp'; }
   #autoLectureBtn:has(.fa-spin)::after { content: 'Đang vào…'; }

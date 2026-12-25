@@ -1,0 +1,59 @@
+/* Tai khoan + tien do hoc (js/tien-do.js, renderPicker trong app.js) */
+#taiKhoanBtn { flex: 0 0 auto; max-width: 170px; }
+#taiKhoanBtn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#taiKhoanBtn.is-vao i { color: var(--sage-deep); }
+@media (max-width: 1100px) {
+  #taiKhoanBtn > span { display: none; }
+}
+
+.tk-hop {
+  width: min(380px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto; padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--line-strong); border-radius: var(--radius);
+  background: var(--card); color: var(--ink);
+  box-shadow: var(--shadow-pop);
+}
+.tk-hop::backdrop { background: rgba(31, 29, 25, .45); }
+.tk-form { display: flex; flex-direction: column; gap: 14px; padding: 20px; }
+.tk-dau { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tk-dau h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.tk-o { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.tk-o input {
+  height: 44px; padding: 0 12px;
+  font-family: inherit; font-size: 16px; font-weight: 400; color: var(--ink);
+  background: var(--surface-hi);
+  border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+}
+.tk-o input:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
+.tk-o small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.tk-phu, .tk-chao { margin: 0; font-size: 13px; line-height: 1.55; color: var(--muted); }
+.tk-chao { font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
+.tk-phu button { padding: 4px 0; font: inherit; font-weight: 600; color: var(--accent-deep); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.tk-phu button.is-xoa { color: var(--clay-deep); }
+.tk-loi { margin: 0; font-size: 13px; line-height: 1.5; color: var(--clay-deep); }
+.tk-gui { height: 44px; justify-content: center; }
+.tk-hang { display: flex; gap: 10px; }
+.tk-hang .ctl { flex: 1 1 0; justify-content: center; min-height: 40px; }
+
+/* ---------- man chon bai ---------- */
+.hoc-tiep {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px;
+  margin-bottom: 24px; padding: 14px 16px;
+  border: 1px solid var(--line-strong); border-radius: var(--radius);
+  background: var(--card);
+}
+.hoc-tiep-chu { flex: 1 1 260px; min-width: 0; }
+.hoc-tiep-chu b { display: block; font-size: 15px; line-height: 1.4; color: var(--ink); }
+.hoc-tiep-chu span { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.hoc-tiep .ctl { min-height: 40px; }
+
+.lesson-stat.is-xong { color: var(--sage-deep); font-weight: 700; }
+.lesson-stat.is-do { color: var(--accent-deep); font-weight: 700; }
+.lesson-thanh { display: block; height: 3px; margin-top: 8px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.lesson-thanh > i { display: block; height: 100%; background: var(--accent); }
+@media (max-width: 720px) {
+  .picker-tools > .picker-search { flex-basis: 0; }   /* o tim + tai khoan + dong tren cung mot dong */
+  .hoc-tiep .ctl { flex: 1 1 100%; justify-content: center; }
+}

@@ -135,6 +135,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // State Machine for Lecture: 'IDLE' | 'PLAYING' | 'PAUSED'
   let lectureState = 'IDLE';
+  // Tien do hoc (js/tien-do.js); null khi tep khong nap duoc -> bai hoc chay nhu thuong, chi khong nho
+  const TD = () => window.SenseiTienDo || null;
+  // Mo lai bai dang hoc do: nhip se giang tiep khi bam nut giang (null = tu dau chuong dang mo)
+  let nhipHocDo = null;
   let giangDaBaoMeo = null;   // lan cuoi bao meo Sensei (SenseiAvatar.trangThai) dang ban hay khong
   let henBaoMeo = null;       // setInterval(baoMeoBan) — dat o cuoi khoi tao
   let lectureCheckpoint = {
@@ -1138,7 +1142,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         autoLectureBtn.disabled = false;
         autoLectureBtn.className = "ctl ctl-go";
         if (autoLectureIcon) autoLectureIcon.className = "fa-solid fa-play";
-        if (autoLectureText) autoLectureText.innerText = "Bắt đầu giảng bài";
+        const doDang = nhipHocDo !== null && currentLectureSteps[nhipHocDo];
+        if (doDang) autoLectureBtn.classList.add('la-hoc-tiep');
+        if (autoLectureText) autoLectureText.innerText = doDang
+          ? `Học tiếp — ${tenChuong(doDang.chapter, slideEngine.currentLevel)}` : "Bắt đầu giảng bài";
       }
       // Dang thu cau hoi: giang tiep luc nay la Sensei noi vao mic dang mo va
       // nhip khong bao gio sang (dang gio tay) — phai Gui hoac Huy truoc.
@@ -1658,6 +1665,7 @@ Khích lệ học viên tự bấm chọn trên màn hình.${common}`;
       level: lvl,
       lessonNum: lessonNum,
     };
+    TD()?.ghiNhip(lvl, lessonNum, stepIndex, currentLectureSteps.length);
 
     // 1. Mở đúng chương / đúng slide
     const needTab = beat.tab !== slideEngine.activeTab;
@@ -1831,6 +1839,7 @@ Khích lệ học viên tự bấm chọn trên màn hình.${common}`;
    */
   function finishLecture(opts = {}) {
     const coSan = !!SK();
+    TD()?.ghiXong(slideEngine.currentLevel, slideEngine.currentLesson);
     huyHenPhu();
     if (audioEngine) audioEngine.setSuppressed(false);
     if (choHocVien) { clearTimeout(choHocVien.hen); choHocVien = null; }
@@ -2327,6 +2336,10 @@ Khích lệ học viên tự bấm chọn trên màn hình.${common}`;
     const tab = slideEngine.activeTab;
     const slideIdx = slideEngine.currentSlideIndex || 0;
 
+    // Dang o dung cho hoc do lan truoc (chua doi chuong / lat slide) thi giang tiep tu do
+    const doDang = nhipHocDo !== null && currentLectureSteps[nhipHocDo];
+    if (doDang && doDang.tab === tab && (tab !== 'grammar' || (doDang.subIndex || 0) === slideIdx)) return nhipHocDo;
+
     if (tab === 'grammar') {
       const i = currentLectureSteps.findIndex(b => b.chapter === 'grammar' && b.subIndex === slideIdx);
       if (i !== -1) return i;
@@ -2369,6 +2382,7 @@ Khích lệ học viên tự bấm chọn trên màn hình.${common}`;
     lectureState = 'PLAYING';
     updateLectureControlsUI();
 
+    nhipHocDo = null;
     const b = currentLectureSteps[startIdx];
     // Co san khau: dong dau ngay tren the da ghi "chuong · dem" — toast nua chi che dong do, noi lai lan hai
     if (!SK()) showToast(`Bắt đầu giảng từ: ${tenChuong(b.chapter)} — ${b.label}`);
@@ -2776,6 +2790,7 @@ CHỈ DẪN QUAN TRỌNG DÀNH CHO SENSEI:
   }
 
   function handleManualTabChange(section, subIndex = null) {
+    nhipHocDo = null;            // tu chon chuong = hoc tu dau chuong do
     if (dangThuAm) huyThuAm();   // dang thu am ma doi tab -> tat mic di
     huyMoMicPA();                // ...hoac con dang cho quyen mic
     // Net ve bam theo phan tu cu — sang chuong khac la chung tro nen vo nghia
@@ -3102,6 +3117,9 @@ Trả về JSON duy nhất:
     }
     // San khau: ghi ket qua (cham bai tap o thanh ray, the ket bai); cau dang cho thi danh dau da lam
     SK()?.khiTraLoi(exerciseId, isCorrect);
+    // Chi nho cau soan tay: cau AI soan doi id moi lan
+    const cauNay = (curriculumLoader.getExercises(slideEngine.currentLevel, slideEngine.currentLesson) || []).find(e => e.id === exerciseId);
+    if (cauNay && !cauNay.generated) TD()?.ghiCau(slideEngine.currentLevel, slideEngine.currentLesson, exerciseId, isCorrect);
     const traLoiLucCho = !!(choHocVien && choHocVien.exId === exerciseId);
     if (traLoiLucCho) choHocVien.daTraLoi = true;
     // Meo Sensei doi mat ngay luc cham: dung -> vui, sai -> de_biu / that_vong (sai: hen lai luc Sensei noi, duoi)
@@ -5612,6 +5630,22 @@ Mã ngẫu nhiên để tránh trùng đề với lần trước: ${Math.random(
   const boDau = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[đĐ]/g, 'd').toLowerCase();
 
+  /** Dai "Học tiếp" tren dau danh sach: bai mo gan nhat con dang do. */
+  function daiHocTiep() {
+    const g = TD()?.ganNhat();
+    const l = g && (curriculumLoader.getLessonsForLevel(g.cap) || []).find(x => x.lessonNumber === g.so);
+    if (!l) return '';
+    const phan = g.r.tong ? Math.max(1, Math.round(g.r.nhip / g.r.tong * 100)) : 0;
+    return `
+      <section class="hoc-tiep" aria-label="Học tiếp">
+        <div class="hoc-tiep-chu">
+          <b>${slideEngine.escapeHtml(CAP_DO.ten(g.cap))} · ${slideEngine.escapeHtml(l.title)}</b>
+          <span>Đã nghe ${phan}% bài giảng.${TD().khach() ? ' Tiến độ đang lưu trên máy này; đăng nhập để học tiếp trên máy khác.' : ''}</span>
+        </div>
+        <button type="button" class="ctl ctl-go" data-hoc-tiep="${g.cap}-${g.so}"><i class="fa-solid fa-play" aria-hidden="true"></i><span>Học tiếp</span></button>
+      </section>`;
+  }
+
   function renderPicker(filter = '') {
     if (!pickerBody) return;
     const q = boDau(filter.trim());
@@ -5634,17 +5668,24 @@ Mã ngẫu nhiên để tránh trùng đề với lần trước: ${Math.random(
         const thin = st.vocab <= 2 || st.slides <= 1;
         const laKana = CAP_DO.laKana(lvl);
         const isCurrent = daMoBai && slideEngine.currentLevel === lvl && slideEngine.currentLesson === l.lessonNumber;
+        const td = TD()?.lay(lvl, l.lessonNumber);
+        const daNghe = td && td.nhip > 0 && td.tong ? Math.max(1, Math.round(td.nhip / td.tong * 100)) : 0;
+        const daLam = td ? Object.values(td.cau) : [];
+        const soCau = l.exerciseCount || st.quiz;
         const title = l.title.includes(':') ? l.title.split(':').slice(1).join(':').trim() : l.title;
         // So lieu la mot dong chu mo, CSS noi bang " · " -> ghep lien, khong de khoang trang giua cac the.
         // Bai dang hoc: "Đang học" thay cho so slide (it can nhat) de dong van vua mot hang, the khong cao hon hang
         const stats = [
           isCurrent ? '<span class="lesson-stat lesson-now">Đang học</span>' : '',
+          td && td.xong ? '<span class="lesson-stat is-xong">Đã học xong</span>' : '',
+          daNghe && !(td && td.xong) ? `<span class="lesson-stat is-do">Đã nghe ${daNghe}%</span>` : '',
           `<span class="lesson-stat">${st.vocab} từ</span>`,
           // Nhap mon: dem chu cai (bai 10 khong day chu moi thi bo han, khong ghi "0 chữ")
           laKana ? (st.kanji ? `<span class="lesson-stat">${st.kanji} chữ</span>` : '')
                  : `<span class="lesson-stat">${st.kanji} kanji</span>`,
-          isCurrent ? '' : `<span class="lesson-stat">${st.slides} slide</span>`,
-          `<span class="lesson-stat">${st.quiz} bài tập</span>`,
+          isCurrent || daNghe || (td && td.xong) ? '' : `<span class="lesson-stat">${st.slides} slide</span>`,
+          daLam.length ? `<span class="lesson-stat">đúng ${daLam.filter(c => c[0]).length}/${soCau} câu</span>`
+                       : `<span class="lesson-stat">${st.quiz} bài tập</span>`,
           thin ? '<span class="lesson-stat is-thin">chưa soạn đủ</span>' : '',
         ].join('');
         return `
@@ -5654,6 +5695,7 @@ Mã ngẫu nhiên để tránh trùng đề với lần trước: ${Math.random(
             <span class="lesson-main">
               <span class="lesson-title">${slideEngine.escapeHtml(title)}</span>
               <span class="lesson-stats">${stats}</span>
+              ${daNghe ? `<span class="lesson-thanh" aria-hidden="true"><i style="width:${daNghe}%"></i></span>` : ''}
             </span>
           </button>`;
       }).join('');
@@ -5684,7 +5726,7 @@ Mã ngẫu nhiên để tránh trùng đề với lần trước: ${Math.random(
         <button type="button" id="napLaiGiaoTrinh">Nạp lại</button>
       </div>` : '';
 
-    pickerBody.innerHTML = bangThieu + (shown ? html : `
+    pickerBody.innerHTML = bangThieu + (q ? '' : daiHocTiep()) + (shown ? html : `
       <div class="picker-empty">
         <i class="fa-solid fa-magnifying-glass"></i>
         Không tìm thấy bài nào khớp với “${slideEngine.escapeHtml(filter)}”.
@@ -5700,6 +5742,11 @@ Mã ngẫu nhiên để tránh trùng đề với lần trước: ${Math.random(
         renderPicker(pickerSearch ? pickerSearch.value : '');
       });
     }
+
+    pickerBody.querySelector('[data-hoc-tiep]')?.addEventListener('click', (e) => {
+      const [cap, so] = e.currentTarget.dataset.hocTiep.split('-');
+      openLesson(cap, Number(so));
+    });
 
     pickerBody.querySelectorAll('.lesson-card').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -5765,6 +5812,7 @@ Mã ngẫu nhiên để tránh trùng đề với lần trước: ${Math.random(
    */
   async function openLesson(lvl, lessonNum) {
     daMoBai = true;
+    nhipHocDo = null;
     // Dang thu am phat am / dang gio tay hoi thi tat mic, huy luot do truoc —
     // khong thi mic van mo va Sensei cham/tra loi cau cua bai vua roi di
     if (dangThuAm) huyThuAm();
@@ -5801,6 +5849,14 @@ Mã ngẫu nhiên để tránh trùng đề với lần trước: ${Math.random(
     currentLectureSteps = buildLecturePlan(lvl, lessonNum);
     currentLectureStepIndex = -1;
     lectureCheckpoint = { stepIndex: 0, sectionName: 'vocab', subIndex: null, level: lvl, lessonNum: Number(lessonNum) };
+    // Bai dang hoc do: mo dung chuong lan truoc, nut giang thanh "Học tiếp"
+    const cu = TD()?.lay(lvl, lessonNum);
+    const nhipCu = cu && cu.nhip > 0 ? currentLectureSteps[cu.nhip] : null;
+    if (nhipCu && slideEngine.activeTab === 'vocab') {
+      nhipHocDo = cu.nhip;
+      if (nhipCu.tab !== 'vocab') slideEngine.setTab(nhipCu.tab, nhipCu.subIndex !== undefined ? nhipCu.subIndex : null);
+      showToast(`Lần trước bạn dừng ở ${tenChuong(nhipCu.chapter, lvl)}. Bấm “Học tiếp” để nghe tiếp, hoặc chọn một chương để học lại.`, 'info', 7000);
+    }
     updateLectureControlsUI();
 
     // Khong bao ten bai bang toast nua: o chon bai tren dau va tieu de chuong
@@ -5829,6 +5885,11 @@ Mã ngẫu nhiên để tránh trùng đề với lần trước: ${Math.random(
   const sauPicker = () => [document.querySelector('.deck-top'), document.querySelector('.deck-stage'),
     document.querySelector('.deck-bottom'), chatDock, document.getElementById('spotlight'),
     document.getElementById('bangPhan'), document.querySelector('.sensei-nut')].filter(Boolean);
+
+  // Dang nhap / dong bo xong khi danh sach dang mo: ve lai the bai
+  window.addEventListener('sensei-tien-do', () => {
+    if (pickerEl && !pickerEl.classList.contains('hidden')) renderPicker(pickerSearch ? pickerSearch.value : '');
+  });
 
   function openPicker() {
     if (!pickerEl) return;
