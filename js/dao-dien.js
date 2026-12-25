@@ -184,6 +184,7 @@ ${ds.map((x) => `- ${x.id} = ${x.chu.length > 90 ? x.chu.slice(0, 88) + '…' : 
   }
 
   window.SenseiDaoDien = {
+    BAN: 2,             /* phai bang BAN trong js/che-do/ai.js */
     BO_CUC, CHUYEN, HIEU_UNG, NEN, NHAN, KIEU, KHAI_BAO,
     bat, buoi, khoi,
     baiSau: () => '',   /* app.js gan: ten bai ke tiep cung cap (canh ket bai) */

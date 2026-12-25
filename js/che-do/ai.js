@@ -9,8 +9,18 @@
    ========================================================================== */
 (function () {
   'use strict';
-  const SC = window.SenseiCheDo, DD = window.SenseiDaoDien;
+  const SC = window.SenseiCheDo;
+  let DD = window.SenseiDaoDien;
   if (!SC || !DD) return;
+  // Tab mo tu truoc luc dua ban moi len: js/dao-dien.js (nap luc mo trang) la ban cu ma tep nay (nap luc vao che do) la ban moi.
+  // Hai tep phai cung BAN; lech thi nap lai dao-dien.js. Doi hinh dang KIEU / ham dung chung giua hai tep -> tang BAN o CA HAI.
+  const BAN = 2, khopBan = () => !!DD && DD.BAN === BAN;
+  if (!khopBan()) {
+    const cu = DD, s = document.createElement('script');
+    s.src = 'js/dao-dien.js?ban=' + BAN + '-' + Date.now();
+    s.onload = () => { DD = window.SenseiDaoDien; if (cu.baiSau) DD.baiSau = cu.baiSau; if (L) L.dataset.kieu = DD.buoi().id; if (!khopBan()) console.warn('[ai] dao-dien.js van lech ban'); };
+    document.head.appendChild(s);
+  }
 
   // Phong chu nap rieng, khong @import trong ai.css: mang cham thi che do van len ngay bang chu du phong, tai xong tu do lai (fontXong)
   const phong = document.createElement('link');
@@ -561,6 +571,17 @@
   /** Chay ham doi noi dung fn ben trong mot chuyen canh. chiMan: chi dung loai che man (canh co khoi giu lai) */
   let epChuyen = '';                             // cong cu kiem: cho chay kieu bat ky du khac phong cach
   function voiChuyen(ten, fn, chiMan) {
+    let da = false;
+    const lam = () => { da = true; return fn(); };
+    try { return chayChuyen(ten, lam, chiMan); } catch (e) {
+      if (da) throw e;                           // loi cua chinh canh moi
+      console.warn('[ai] chuyen canh ' + ten + ' loi, doi thang', e);
+      if (manCu) { manCu.tl.kill(); manCu.m.remove(); manCu = null; }
+      raCu = null; treCat = 0;
+      return fn();
+    }
+  }
+  function chayChuyen(ten, fn, chiMan) {
     if (C.giam || !san || !san.children.length) return fn();
     const hop = (DD.KIEU.find((k) => k.id === L.dataset.kieu) || DD.KIEU[0]).chuyen.filter((x) => !chiMan || MAN[x]), con = hop.filter((x) => !chuyenGan.includes(x));
     if (epChuyen) { ten = epChuyen; epChuyen = ''; } else if (!hop.includes(ten)) ten = (con.length ? con : hop)[Math.floor(Math.random() * (con.length || hop.length))];
@@ -649,6 +670,16 @@
     if (nv) ganMieng(nv.el.firstElementChild, st.nh.data);
     // chuyen dong sau khi do xong het (khong xen doc / ghi bo cuc)
     const cat = treCat, T0 = performance.now(), catNgang = cat || o.ngay ? new Set() : bayCat(ds, cu);
+    // khoi moi chi vao khi cho cua no da trong: khoi cu con dang roi di (bay .65 s, mo .25 s) thi doi
+    const doiTrong = (k) => {
+      let c = 0;
+      if (!cat) cu.forEach(({ r }, x) => {
+        if (x === k && !catNgang.has(k) || !r) return;
+        const q = k.o, w = Math.min(q.x + q.w, r.x + r.w) - Math.max(q.x, r.x), h = Math.min(q.y + q.h, r.y + r.h) - Math.max(q.y, r.y);
+        if (w > 2 && h > 2) c = Math.max(c, ds.includes(x) && !catNgang.has(x) ? .5 + ds.indexOf(x) * .04 : .25);
+      });
+      return c;
+    };
     ds.forEach((k, i) => {
       const doi = chieu0.get(k) !== k.el.classList.contains('is-doc-dung') || catNgang.has(k), x = cat || doi ? null : cu.get(k);
       if (k.banSao && !x) { san.appendChild(k.banSao); bo(k.banSao); }
@@ -659,7 +690,7 @@
         const tu = { x: x.r.x + x.r.w / 2 - k.o.x - k.o.w / 2, y: x.r.y + x.r.h / 2 - k.o.y - k.o.h / 2, scale: kep(tl, .3, 3), opacity: 1, rotation: 0, rotationY: 0, clipPath: 'none' };
         G.fromTo(k.el, tu, { x: 0, y: 0, scale: 1, duration: D(.65), delay: D(i * .04), ease: 'power3.inOut', clearProps: 'transform' });
         k.vaoXong = T0 + (.7 + i * .04) * 1000;
-      } else if (C.giam) { G.from(k.el, { opacity: 0, duration: .12 }); k.vaoXong = T0 + 150; } else k.vaoXong = T0 + vao(k, o.hieuUng, cat + i * .11 + (catNgang.has(k) ? .4 : 0)) * 1000;
+      } else if (C.giam) { G.from(k.el, { opacity: 0, duration: .12 }); k.vaoXong = T0 + 150; } else k.vaoXong = T0 + vao(k, o.hieuUng, cat + Math.max(i * .11, catNgang.has(k) ? .4 : 0, doiTrong(k))) * 1000;
       if (k.coNet && !k.daVe) { k.daVe = 1; if (o.ngay) veNet(k, 0); else nhip.api.hen(() => veNet(k), 1300); }
     });
     // meo chua tai xong luc xep canh: hien ra sau thi xep lai de khong che khoi nao
@@ -1052,8 +1083,15 @@
   function ghiDau(trai, phai) { dau.innerHTML = `<b>${C.jp(trai || '')}</b><span>${C.esc(phai || '')}</span>`; }
 
   function dungNhip(nh, api) {
-    doiNen(!!nh.laBatDau);
-    return nh.laBatDau ? vaoNhip(nh, api) : voiChuyen('', () => vaoNhip(nh, api));
+    try {
+      doiNen(!!nh.laBatDau);
+      return nh.laBatDau ? vaoNhip(nh, api) : voiChuyen('', () => vaoNhip(nh, api));
+    } catch (e) {                                // loi giua chung: don sach roi dung lai khong hieu ung, khong roi ve giao dien mac dinh voi canh cu nam lai
+      console.warn('[ai] dung nhip loi, dung lai tu dau', e);
+      raCu = null; treCat = 0;
+      donSan(true); st = null;
+      try { return vaoNhip({ ...nh, laBatDau: true, isResume: true }, api); } catch (e2) { donSan(true); st = null; throw e2; }
+    }
   }
   function vaoNhip(nh, api) {
     nhCuoi = nh;
@@ -1180,7 +1218,7 @@
       if (document.fonts) document.fonts.addEventListener('loadingdone', fontXong);
     },
     ketThuc() { nhinBang.disconnect(); if (document.fonts) document.fonts.removeEventListener('loadingdone', fontXong); clearTimeout(henFont); clearTimeout(henLai); if (manCu) { manCu.tl.kill(); manCu.m.remove(); manCu = null; } donSan(true); nhCuoi = null; L = C = G = san = dau = st = null; },
-    dungNhip(nh, api) { return L && C.khung().h > 300 ? dungNhip(nh, api) : null; },
+    dungNhip(nh, api) { return L && khopBan() && C.khung().h > 300 ? dungNhip(nh, api) : null; },
     theChuong(info) {
       if (!L) return false;
       donSan();
