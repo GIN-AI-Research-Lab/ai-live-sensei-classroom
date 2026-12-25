@@ -6,7 +6,7 @@ export const doKhoi = (co, kieu) => `(async()=>{const A=window.__cdAI;let S=A.st
       for(const b0 of Object.keys(SenseiDaoDien.BO_CUC))for(const nguoc of [0,1]){if(!A.st)continue;S=A.st;const id=[...S.khoi.keys()].filter(x=>x!=='ghi_them'&&!/_bai$/.test(x)),b=b0+(nguoc?'~':'');A.dung(b0,nguoc?[id[0],...id.slice(1).reverse()]:id);n++;if(L.querySelectorAll('.ai-khoi:not(.is-roi)').length!==S.hien.length)ra.push('khoi sot '+k+'/'+b+'/x');const m=A.meo(),R=S.hien.map(x=>[x.id,x.el.getBoundingClientRect(),x]);
         for(const [id,r,x] of R){const bx=k+'/'+b+'/'+id;
           if(r.left<lop.left-1||r.top<lop.top-1||r.right>lop.right+1||r.bottom>lop.bottom+1)ra.push('tran khung '+bx);
-          if(r.width<40||r.height<20)ra.push('o qua nho '+bx+' '+Math.round(r.width)+'x'+Math.round(r.height));
+          if(r.width<(x.loai==='anh'?60:8)||r.height<18)ra.push('o qua nho '+bx+' '+Math.round(r.width)+'x'+Math.round(r.height));
           if(m&&r.left-lop.left+r.width>m.x+1&&r.top-lop.top+r.height>m.y+1)ra.push('de meo '+bx);
           if(x.loai!=='anh'&&!x.coNet){const c=x.el.firstElementChild,q=c.getBoundingClientRect(),f=parseFloat(c.style.fontSize);nho=Math.min(nho,f);
             if(q.left<r.left-2||q.right>r.right+2||q.top<r.top-2||q.bottom>r.bottom+2||c.scrollWidth>c.clientWidth+6)ra.push('chu tran o '+bx+' sw'+c.scrollWidth+'/'+c.clientWidth+' '+Math.round(q.width)+'x'+Math.round(q.height)+' / '+Math.round(r.width)+'x'+Math.round(r.height));

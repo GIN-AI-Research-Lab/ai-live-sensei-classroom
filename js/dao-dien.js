@@ -21,7 +21,12 @@
     so_sanh: 'các khối thành cột ngang hàng, hợp khi đặt cạnh nhau để so',
     vay_quanh: 'khối chính giữa, các khối khác ở bốn góc',
   };
-  const HIEU_UNG = ['truot', 'phong_to', 'lat', 'roi', 'viet_ra', 'mo_dan'];
+  const HIEU_UNG = ['truot', 'phong_to', 'lat', 'roi', 'viet_ra', 'mo_dan', 'nay', 'xoay'];
+  // cach sang canh 2 (js/che-do/ai.js MAN); bien_hinh: khong che man, cac khoi bay sang cho moi
+  const CHUYEN = {
+    bien_hinh: 'các khối tự bay sang chỗ mới', quet_cheo: 'dải màu quét chéo, dứt khoát', vong_tron: 'vòng tròn loang ra', rem: 'rèm sập rồi mở',
+    o_vuong: 'ô vuông ghép kín rồi tan', lat_trang: 'lật trang sách', toc_do: 'vạch tốc độ manga, gây bất ngờ', muc_loang: 'mực loang, dịu', ke_net: 'vạch sáng quét như máy vẽ',
+  };
   const NEN = ['chinh', 'dao', 'diu'];
   const NHAN = ['khoanh', 'gach_chan', 'to_mau', 'phong_to', 'rung', 'den_roi'];
 
@@ -52,10 +57,10 @@
         nen: { type: 'STRING', enum: NEN, description: 'Nền cảnh 1. chinh: nền chính; dao: nền màu nhấn mạnh mẽ; diu: nền dịu' },
         nen_2: { type: 'STRING', enum: NEN, description: 'Nền cảnh 2' },
         hieu_ung: { type: 'STRING', enum: HIEU_UNG, description: 'cách các khối xuất hiện' },
+        chuyen_canh: { type: 'STRING', enum: Object.keys(CHUYEN), description: 'Cách chuyển sang cảnh 2, đổi luôn giữa các mục. ' + Object.entries(CHUYEN).map(([k, v]) => k + ': ' + v).join('; ') },
         kieu_nhan: { type: 'STRING', enum: NHAN, description: 'cách làm nổi khối đang được nói tới' },
-        ghi_them: { ...S, description: 'một ghi chú tiếng Việt rất ngắn (dưới 60 chữ) của riêng bạn, vd mẹo nhớ; hiện ở cảnh 2. Không lặp lại khối có sẵn; không có gì mới thì bỏ trống' },
       },
-      required: ['bo_cuc', 'chinh', 'khoi', 'bo_cuc_2', 'chinh_2', 'nen', 'nen_2', 'hieu_ung', 'kieu_nhan'],
+      required: ['bo_cuc', 'chinh', 'khoi', 'bo_cuc_2', 'chinh_2', 'nen', 'nen_2', 'hieu_ung', 'chuyen_canh', 'kieu_nhan'],
     },
   }];
 
@@ -155,7 +160,7 @@ ${ds.map((x) => `- ${x.id} = ${x.chu.length > 90 ? x.chu.slice(0, 88) + '…' : 
   }
 
   window.SenseiDaoDien = {
-    BO_CUC, HIEU_UNG, NEN, NHAN, KIEU, KHAI_BAO,
+    BO_CUC, CHUYEN, HIEU_UNG, NEN, NHAN, KIEU, KHAI_BAO,
     bat, buoi, khoi,
     baiSau: () => '',   /* app.js gan: ten bai ke tiep cung cap (canh ket bai) */
     loiDan, goiY, ghiBoCuc, coAnh,

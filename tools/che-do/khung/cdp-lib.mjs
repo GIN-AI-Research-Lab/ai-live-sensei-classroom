@@ -28,9 +28,9 @@ export function giet(pid) {
 const PROF = [];   // thu muc profile Chrome tam (~100 MB moi cai): xoa khi don dep (truoc day chi giet tien trinh -> day o E:)
 export async function donDep() {
   for (const p of PID.splice(0)) await giet(p);
-  for (const d of PROF.splice(0)) { try { fs.rmSync(d, { recursive: true, force: true }); } catch {} }
+  for (const d of PROF.splice(0)) { try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 12, retryDelay: 150 }); } catch {} }
 }
-process.on('exit', () => { for (const d of PROF) { try { fs.rmSync(d, { recursive: true, force: true }); } catch {} } });
+process.on('exit', () => { for (const d of PROF) { try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 12, retryDelay: 150 }); } catch {} } });
 process.on('SIGINT', async () => { await donDep(); process.exit(130); });
 
 export async function congTrong(a, b) {
@@ -105,7 +105,7 @@ export async function moChrome({ w = 1440, h = 900 } = {}) {
   const { sessionId } = await kn.send('Target.attachToTarget', { targetId: trang.targetId, flatten: true });
   return {
     cdp: kn.phien(sessionId), pid: p.pid, prof,
-    dong: async () => { try { await Promise.race([kn.send('Browser.close'), sleep(1500)]); } catch {} await giet(p.pid); try { fs.rmSync(prof, { recursive: true, force: true }); } catch {} },
+    dong: async () => { try { await Promise.race([kn.send('Browser.close'), sleep(1500)]); } catch {} await giet(p.pid); try { fs.rmSync(prof, { recursive: true, force: true, maxRetries: 12, retryDelay: 150 }); } catch {} },
   };
 }
 

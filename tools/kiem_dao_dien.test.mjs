@@ -54,7 +54,7 @@ try {
   for (const [k, ds] of Object.entries(gom)) kt(false, `${k} x${ds.length}`, ds.slice(0, 3).join(' ; '));
 
   // ---- cong cu gia lap
-  await t.ev(`(()=>{window.__kh=0;window.__ls=[];setInterval(()=>{const s=__cdAI.st;if(document.querySelector('.ai-khoanh'))window.__kh=1;if(!s||!s.hien[0])return;const x=[s.nh.i,s.bc,s.hien[0].id,document.querySelector('.cd-lop').dataset.nen].join('/');if(__ls[__ls.length-1]!==x){__ls.push(x);if(s.nh.i===1&&s.bc==='so_sanh')window.__s1={bc:s.bc,ids:s.hien.map(y=>y.id),nen:document.querySelector('.cd-lop').dataset.nen}}},40)})()`);
+  await t.ev(`(()=>{window.__kh=0;window.__ls=[];setInterval(()=>{const s=__cdAI.st;if(document.querySelector('.ai-ve'))window.__kh=1;if(!s||!s.hien[0])return;const x=[s.nh.i,s.bc,s.hien[0].id,document.querySelector('.cd-lop').dataset.nen].join('/');if(__ls[__ls.length-1]!==x){__ls.push(x);if(s.nh.i===1&&s.bc==='so_sanh')window.__s1={bc:s.bc,ids:s.hien.map(y=>y.id),nen:document.querySelector('.cd-lop').dataset.nen}}},40)})()`);
   await t.ev(`__lecture.startFrom(1).then(()=>1)`); await sleep(700);
   const cc = await t.ev(`(()=>{const g=(n,a)=>SenseiMotion.khiCongCu(n,a);const r=g('dung_canh',{bo_cuc:'so_sanh',chinh:'nghia',khoi:['nghia','tu','khong_co'],nen:'dao',ghi_them:'thử 龍 lạ',bo_cuc_2:'can_canh',chinh_2:'ghi_chu',nen_2:'diu',kieu_nhan:'khoanh'});return r})()`);
   await t.cho(`!!window.__s1`, 20000).catch(() => 0);
@@ -65,7 +65,7 @@ try {
   await t.cho(`__ls.includes('1/can_canh/ghi_chu/diu')||__ls.some(x=>x[0]==='2')`, 40000).catch(() => 0); await sleep(300);
   const s2 = await t.ev(`({ls:__ls,kh:__kh})`);
   kt(s2.ls.includes('1/can_canh/ghi_chu/diu'), 'canh 2 theo loi', JSON.stringify(s2));
-  kt(s2.kh, 'nhan manh kieu khoanh', JSON.stringify(s2));
+  kt(s2.kh, 'net nhan manh ve theo chu', JSON.stringify(s2));
   const loi = t.loi().map((x) => x.text).filter((x) => !/favicon|api\/|net::ERR|404|501/.test(x));
   kt(!loi.length, 'khong loi console', loi.slice(0, 3).join(' | ').slice(0, 400));
 } catch (e) { hong++; console.log('HONG', String(e.stack || e).slice(0, 600)); } finally { await donDep(); }
